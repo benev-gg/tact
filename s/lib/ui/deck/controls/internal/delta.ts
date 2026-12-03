@@ -18,6 +18,7 @@ function mapBindings(
 		mapBindings(child, map, [...path, key as string]))
 }
 
+/** Return the edited bindings that differ from stock. */
 export function diffBindings(stock: Bindings, edited: Bindings): BindingDelta {
 	const defaults: BindingDelta = {}
 	const delta: BindingDelta = {}
@@ -30,7 +31,20 @@ export function diffBindings(stock: Bindings, edited: Bindings): BindingDelta {
 	return delta
 }
 
+/** Build custom bindings from stock defaults and saved overrides. */
 export function applyBindingDelta(stock: Bindings, delta: BindingDelta): Bindings {
 	return mapBindings(stock, (path, value) =>
 		Object.hasOwn(delta, path) ? delta[path] : value)
 }
+
+/** Keep overrides whose binding paths still exist. */
+export function filterBindingDelta(bindings: Bindings, delta: BindingDelta): BindingDelta {
+	const filtered: BindingDelta = {}
+	mapBindings(bindings, (path, value) => {
+		if (Object.hasOwn(delta, path))
+			filtered[path] = delta[path]
+		return value
+	})
+	return filtered
+}
+
