@@ -1,10 +1,18 @@
 
 import {deepEqual, obmap} from "@e280/stz"
+
+import type {ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
 import {Expression} from "../../../../input/expression.js"
 import {isExpression} from "../../../../input/investigate/is-expression.js"
 
 export type BindingDelta = Record<string, Expression>
+
+export type DeltaProfile = {
+	label: string
+	basedOn: ProfileKey
+	delta: BindingDelta
+}
 
 function mapBindings(
 		bindings: Bindings,
