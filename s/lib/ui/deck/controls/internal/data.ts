@@ -5,7 +5,6 @@ import {got, IdCounter, setEntries, subby} from "@e280/stz"
 import {Profile, ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
 import {Controller} from "../../../../input/controller.js"
-import {hashBindings} from "../../../../input/investigate/hash-bindings.js"
 import {ControllerHandle, ControllerMeta, ControlsOptions} from "../types.js"
 
 export type ControlsData<B extends Bindings> = (
@@ -18,9 +17,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 	const fallbackProfile = got(presets[fallbackKey])
 	const bindings = fallbackProfile.bindings
 
-	const kv = options.kv.scope(
-		hashBindings(bindings).toString()
-	)
+	const kv = options.kv.scope("controls")
 
 	const profiles = {
 		presets: new RMap<ProfileKey, Profile<B>>(),
@@ -45,6 +42,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 		preferences: new RMap<ControllerHandle, ProfileKey>(),
 
 		kvs: {
+			schemaHash: kv.cell<string>("schemaHash"),
 			profiles: kv.scope<Profile>("profiles"),
 			preferences: kv.scope<ProfileKey>("preferences"),
 			selectedProfile: kv.cell<ProfileKey>("selectedProfile"),

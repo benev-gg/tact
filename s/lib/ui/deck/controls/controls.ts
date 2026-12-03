@@ -10,6 +10,7 @@ import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
+import {hashBindings} from "../../../input/investigate/hash-bindings.js"
 
 export class Controls<B extends Bindings = any> {
 	#data
@@ -41,7 +42,10 @@ export class Controls<B extends Bindings = any> {
 	}
 
 	async load() {
-		const {kvs, controllers, preferences, profiles: {customs}} = this.#data
+		const {kvs, bindings, controllers, preferences, profiles: {customs}} = this.#data
+
+		if (await kvs.schemaHash.get() === undefined)
+			await kvs.schemaHash.set(hashBindings(bindings))
 
 		customs.clear()
 		setEntries(customs, await collect(kvs.profiles))
