@@ -2,6 +2,7 @@
 import {RMap} from "@e280/strata"
 import {got, IdCounter, setEntries, subby} from "@e280/stz"
 
+import {DeltaProfile} from "./delta.js"
 import {Profile, ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
 import {Controller} from "../../../../input/controller.js"
@@ -42,8 +43,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 		preferences: new RMap<ControllerHandle, ProfileKey>(),
 
 		kvs: {
-			schemaHash: kv.cell<string>("schemaHash"),
-			profiles: kv.scope<Profile>("profiles"),
+			profiles: kv.scope<Profile<B> | DeltaProfile>("profiles"),
 			preferences: kv.scope<ProfileKey>("preferences"),
 			selectedProfile: kv.cell<ProfileKey>("selectedProfile"),
 		},

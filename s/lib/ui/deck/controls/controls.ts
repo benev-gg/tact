@@ -8,9 +8,9 @@ import {Bindings} from "../../../input/types.js"
 import {makeControlsData} from "./internal/data.js"
 import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
+import {resolveDeltaProfile} from "./internal/delta.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
-import {hashBindings} from "../../../input/investigate/hash-bindings.js"
 
 export class Controls<B extends Bindings = any> {
 	#data
@@ -42,13 +42,19 @@ export class Controls<B extends Bindings = any> {
 	}
 
 	async load() {
-		const {kvs, bindings, controllers, preferences, profiles: {customs}} = this.#data
-
-		if (await kvs.schemaHash.get() === undefined)
-			await kvs.schemaHash.set(hashBindings(bindings))
+		const {kvs, controllers, preferences, profiles: {customs, presets, fallback}} = this.#data
 
 		customs.clear()
-		setEntries(customs, await collect(kvs.profiles))
+		for (const [key, profile] of await collect(kvs.profiles)) {
+			if ("delta" in profile) {
+				const basedOn = presets.has(profile.basedOn) ? profile.basedOn : fallback.key
+				const stock = got(presets.get(basedOn))
+				customs.set(key, resolveDeltaProfile(stock, {...profile, basedOn}))
+			}
+			else {
+				customs.set(key, profile)
+			}
+		}
 
 		preferences.clear()
 		setEntries(preferences, await collect(kvs.preferences))
