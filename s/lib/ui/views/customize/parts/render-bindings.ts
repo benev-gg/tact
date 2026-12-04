@@ -18,7 +18,10 @@ export function renderBindings(
 	): Content {
 
 	if (isExpression(bindings))
-		return ExpressionView(isReadonly, bindings, update)
+		return html`
+			${isExpression(delta) ? html`<small>customized</small>` : null}
+			${ExpressionView(isReadonly, bindings, update)}
+		`
 
 	const overrides = isExpression(delta) ? {} : delta
 	return Object.entries(bindings).map(([key, child]) => (
@@ -68,6 +71,7 @@ function renderExpression(
 
 	const key = path.at(-1)!
 	const label = (labels && labels[path.join(".")]) ?? key
+	const customized = Object.hasOwn(delta, key) && isExpression(delta[key])
 	const update2 = (fresh: Bindings) => update({...delta, [key]: fresh})
 	const reset = () => {
 		const fresh = {...delta}
@@ -77,7 +81,7 @@ function renderExpression(
 
 	return html`
 		<div class=expression>
-			<strong>${label}</strong>
+			<strong>${label} ${customized ? html`<small>customized</small>` : null}</strong>
 			${RecorderView(isReadonly, update2, reset, ExpressionView(
 				isReadonly,
 				expression,
