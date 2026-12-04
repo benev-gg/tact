@@ -3,6 +3,7 @@ import {html} from "lit"
 import {Content} from "@e280/sly"
 import {Labels} from "../../../deck/types.js"
 import {Bindings} from "../../../../input/types.js"
+import {Expression} from "../../../../input/expression.js"
 import {RecorderView} from "../subviews/recorder.js"
 import {ExpressionView} from "../subviews/expression.js"
 import {isExpression} from "../../../../input/investigate/is-expression.js"
@@ -10,7 +11,7 @@ import {isExpression} from "../../../../input/investigate/is-expression.js"
 export function renderBindings(
 		isReadonly: boolean,
 		bindings: Bindings,
-		original: Bindings,
+		delta: Bindings,
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
@@ -19,17 +20,18 @@ export function renderBindings(
 	if (isExpression(bindings))
 		return ExpressionView(isReadonly, bindings, update)
 
+	const overrides = isExpression(delta) ? {} : delta
 	return Object.entries(bindings).map(([key, child]) => (
 		isExpression(child)
-			? renderExpression(isReadonly, bindings, original as any, labels, update, [...path, key])
-			: renderGroup(isReadonly, bindings, original as any, labels, update, [...path, key])
+			? renderExpression(isReadonly, child, overrides, labels, update, [...path, key])
+			: renderGroup(isReadonly, child, overrides, labels, update, [...path, key])
 	))
 }
 
 function renderGroup(
 		isReadonly: boolean,
 		bindings: Record<string, Bindings>,
-		original: Record<string, Bindings>,
+		delta: Record<string, Bindings>,
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
@@ -44,10 +46,10 @@ function renderGroup(
 			<div class=children>
 				${renderBindings(
 					isReadonly,
-					bindings[key],
-					original[key],
+					bindings,
+					Object.hasOwn(delta, key) ? delta[key] : {},
 					labels,
-					fresh => update({...bindings, [key]: fresh}),
+					fresh => update({...delta, [key]: fresh}),
 					path,
 				)}
 			</div>
@@ -57,8 +59,8 @@ function renderGroup(
 
 function renderExpression(
 		isReadonly: boolean,
-		bindings: Record<string, Bindings>,
-		original: Record<string, Bindings>,
+		expression: Expression,
+		delta: Record<string, Bindings>,
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
@@ -66,19 +68,20 @@ function renderExpression(
 
 	const key = path.at(-1)!
 	const label = (labels && labels[path.join(".")]) ?? key
-	const update2 = (fresh: Bindings) => update({...bindings, [key]: fresh})
-	const reset = () => update2(original[key])
+	const update2 = (fresh: Bindings) => update({...delta, [key]: fresh})
+	const reset = () => {
+		const fresh = {...delta}
+		delete fresh[key]
+		update(fresh)
+	}
 
 	return html`
 		<div class=expression>
 			<strong>${label}</strong>
-			${RecorderView(isReadonly, update2, reset, renderBindings(
+			${RecorderView(isReadonly, update2, reset, ExpressionView(
 				isReadonly,
-				bindings[key],
-				original[key],
-				labels,
-				update2,
-				path,
+				expression,
+				update2
 			))}
 		</div>
 	`

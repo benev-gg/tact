@@ -5,12 +5,13 @@ import {collect, deepEqual, got, setEntries} from "@e280/stz"
 import {ProfileKey} from "../types.js"
 import {Profiles} from "./internal/profiles.js"
 import {Bindings} from "../../../input/types.js"
+import {getStockProfile} from "./internal/fns.js"
+import {normalizeDelta} from "./internal/delta.js"
 import {makeControlsData} from "./internal/data.js"
 import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
-import {normalizeDelta, resolveDeltaProfile} from "./internal/delta.js"
 import {countExpressions} from "../../../input/investigate/count-expressions.js"
 
 export class Controls<B extends Bindings = any> {
@@ -43,21 +44,15 @@ export class Controls<B extends Bindings = any> {
 	}
 
 	async load() {
-		const {kvs, controllers, preferences, profiles: {customs, presets, fallback}} = this.#data
+		const {kvs, controllers, preferences, profiles: {customs}} = this.#data
 		let changed = false
 
 		customs.clear()
 		for (const [key, profile] of await collect(kvs.profiles)) {
-			if (!("delta" in profile)) {
-				customs.set(key, profile)
-				continue
-			}
-
-			const basedOn = presets.has(profile.basedOn) ? profile.basedOn : fallback.key
-			const stock = got(presets.get(basedOn))
+			const {key: basedOn, profile: stock} = getStockProfile(this.#data, profile.basedOn)
 			const delta = normalizeDelta(stock.bindings, profile.delta)
 
-			if (countExpressions(delta) === 0) {
+			if (countExpressions(delta) === 0 && countExpressions(profile.delta) > 0) {
 				await kvs.profiles.delete(key)
 				changed = true
 				continue
@@ -68,7 +63,7 @@ export class Controls<B extends Bindings = any> {
 				changed = true
 			}
 
-			customs.set(key, resolveDeltaProfile(stock, {...profile, basedOn, delta}))
+			customs.set(key, {...profile, basedOn, delta})
 		}
 
 		preferences.clear()

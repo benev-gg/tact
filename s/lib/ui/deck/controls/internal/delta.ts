@@ -26,10 +26,9 @@ export function applyDelta(stock: Bindings, delta: BindingDelta): Bindings {
 }
 
 /** Build a full profile from its stock profile and saved delta. */
-export function resolveDeltaProfile<B extends Bindings>(stock: Profile<B>, profile: DeltaProfile): Profile<B> {
+export function resolveDeltaProfile<B extends Bindings>(stock: Profile<B>, profile: DeltaProfile) {
 	return {
-		label: profile.label,
-		basedOn: profile.basedOn,
+		...profile,
 		bindings: applyDelta(stock.bindings, profile.delta) as B,
 	}
 }

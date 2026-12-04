@@ -1,23 +1,28 @@
 
-import {given, got} from "@e280/stz"
+import {given} from "@e280/stz"
 import {ControlsData} from "./data.js"
-import {ProfileKey} from "../../types.js"
+import {resolveDeltaProfile} from "./delta.js"
+import {Profile, ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
 import {Controller} from "../../../../input/controller.js"
+
+export function getStockProfile<B extends Bindings>(data: ControlsData<B>, key?: ProfileKey) {
+	const {presets, fallback} = data.profiles
+	key ??= fallback.key
+	const profile = presets.get(key)
+	return profile ? {key, profile} : fallback
+}
 
 export function getProfile<B extends Bindings>(
 		data: ControlsData<B>,
 		profileKey?: ProfileKey,
-	) {
+	): Profile<B> & {delta?: Bindings} {
 
-	const {presets, customs, fallback} = data.profiles
-
-	if (profileKey === undefined)
-		return fallback.profile
-
-	return customs.get(profileKey)
-		?? presets.get(profileKey)
-		?? got(presets.get(fallback.key))
+	const custom = given(profileKey, key => data.profiles.customs.get(key))
+	const stock = getStockProfile(data, custom ? custom.basedOn : profileKey).profile
+	if (custom)
+		return resolveDeltaProfile(stock, custom)
+	return stock
 }
 
 export async function assignProfile<B extends Bindings>(

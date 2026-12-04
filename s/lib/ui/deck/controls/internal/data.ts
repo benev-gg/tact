@@ -22,7 +22,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 
 	const profiles = {
 		presets: new RMap<ProfileKey, Profile<B>>(),
-		customs: new RMap<ProfileKey, Profile<B>>(),
+		customs: new RMap<ProfileKey, DeltaProfile>(),
 		fallback: {key: fallbackKey, profile: fallbackProfile},
 	}
 
@@ -43,7 +43,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 		preferences: new RMap<ControllerHandle, ProfileKey>(),
 
 		kvs: {
-			profiles: kv.scope<Profile<B> | DeltaProfile>("profiles"),
+			profiles: kv.scope<DeltaProfile>("profiles"),
 			preferences: kv.scope<ProfileKey>("preferences"),
 			selectedProfile: kv.cell<ProfileKey>("selectedProfile"),
 		},

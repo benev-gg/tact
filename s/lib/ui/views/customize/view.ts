@@ -27,13 +27,10 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 	const {controls, controls: {profiles}} = options
 
 	const profile = profiles.get(controls.selectedProfileKey)
+	const {delta = {}} = profile
 	const isReadonly = profiles.isPreset(controls.selectedProfileKey)
 
-	const baseline = profile.basedOn
-		? profiles.get(profile.basedOn)
-		: profile
-
-	const updateBindings = async(bindings: Bindings) => {
+	const updateBindings = async(delta: Bindings) => {
 		let key = controls.selectedProfileKey
 
 		if (profiles.isPreset(key)) {
@@ -43,7 +40,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 			await profiles.clone(freshKey, basedOn)
 		}
 
-		await profiles.update(key, {bindings})
+		await profiles.update(key, {delta})
 		controls.setSelectedProfileKey(key)
 	}
 
@@ -106,7 +103,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 				${renderBindings(
 					false,
 					profile.bindings,
-					baseline.bindings,
+					delta,
 					options.labels,
 					updateBindings,
 					[],
