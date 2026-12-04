@@ -1,6 +1,6 @@
 
 import {signal} from "@e280/strata"
-import {collect, got, setEntries} from "@e280/stz"
+import {collect, deepEqual, got, setEntries} from "@e280/stz"
 
 import {ProfileKey} from "../types.js"
 import {Profiles} from "./internal/profiles.js"
@@ -8,9 +8,10 @@ import {Bindings} from "../../../input/types.js"
 import {makeControlsData} from "./internal/data.js"
 import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
-import {resolveDeltaProfile} from "./internal/delta.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
+import {normalizeDelta, resolveDeltaProfile} from "./internal/delta.js"
+import {countExpressions} from "../../../input/investigate/count-expressions.js"
 
 export class Controls<B extends Bindings = any> {
 	#data
@@ -43,17 +44,31 @@ export class Controls<B extends Bindings = any> {
 
 	async load() {
 		const {kvs, controllers, preferences, profiles: {customs, presets, fallback}} = this.#data
+		let changed = false
 
 		customs.clear()
 		for (const [key, profile] of await collect(kvs.profiles)) {
-			if ("delta" in profile) {
-				const basedOn = presets.has(profile.basedOn) ? profile.basedOn : fallback.key
-				const stock = got(presets.get(basedOn))
-				customs.set(key, resolveDeltaProfile(stock, {...profile, basedOn}))
-			}
-			else {
+			if (!("delta" in profile)) {
 				customs.set(key, profile)
+				continue
 			}
+
+			const basedOn = presets.has(profile.basedOn) ? profile.basedOn : fallback.key
+			const stock = got(presets.get(basedOn))
+			const delta = normalizeDelta(stock.bindings, profile.delta)
+
+			if (countExpressions(delta) === 0) {
+				await kvs.profiles.delete(key)
+				changed = true
+				continue
+			}
+
+			if (!deepEqual(delta, profile.delta)) {
+				await kvs.profiles.set(key, {...profile, delta})
+				changed = true
+			}
+
+			customs.set(key, resolveDeltaProfile(stock, {...profile, basedOn, delta}))
 		}
 
 		preferences.clear()
@@ -68,6 +83,9 @@ export class Controls<B extends Bindings = any> {
 
 		for (const controller of controllers.keys())
 			this.#rebind(controller)
+
+		if (changed)
+			this.#data.subby.publish()
 	}
 
 	get controllers() {
