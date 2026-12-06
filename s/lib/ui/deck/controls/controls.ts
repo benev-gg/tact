@@ -5,7 +5,7 @@ import {collect, deepEqual, got, setEntries} from "@e280/stz"
 import {ProfileKey} from "../types.js"
 import {Profiles} from "./internal/profiles.js"
 import {Bindings} from "../../../input/types.js"
-import {getStockProfile} from "./internal/fns.js"
+import {getPreset} from "./internal/fns.js"
 import {normalizeDelta} from "./internal/delta.js"
 import {makeControlsData} from "./internal/data.js"
 import {firstPreset} from "../utils/first-preset.js"
@@ -49,8 +49,8 @@ export class Controls<B extends Bindings = any> {
 
 		customs.clear()
 		for (const [key, profile] of await collect(kvs.profiles)) {
-			const {key: basedOn, profile: stock} = getStockProfile(this.#data, profile.basedOn)
-			const delta = normalizeDelta(stock.bindings, profile.delta)
+			const {key: basedOn, preset} = getPreset(this.#data, profile.basedOn)
+			const delta = normalizeDelta(preset.bindings, profile.delta)
 
 			if (countExpressions(delta) === 0 && countExpressions(profile.delta) > 0) {
 				await kvs.profiles.delete(key)

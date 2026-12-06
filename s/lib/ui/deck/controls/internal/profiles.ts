@@ -2,10 +2,9 @@
 import {got} from "@e280/stz"
 
 import {ControlsData} from "./data.js"
-import {ProfileKey} from "../../types.js"
-import {DeltaProfile} from "./delta.js"
+import {Custom, Profile, ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
-import {assignProfile, getProfile, getStockProfile} from "./fns.js"
+import {assignProfile, getProfile, getPreset} from "./fns.js"
 import {isCompatible} from "../../../../input/investigate/is-compatible.js"
 
 export class Profiles<B extends Bindings> {
@@ -15,11 +14,11 @@ export class Profiles<B extends Bindings> {
 		this.#data = data
 	}
 
-	#ensureStockCompatible(key: ProfileKey) {
-		const stock = getStockProfile(this.#data, key)
-		if (!isCompatible(stock.profile.bindings, this.#data.bindings))
+	#ensurePresetCompatible(key: ProfileKey) {
+		const result = getPreset(this.#data, key)
+		if (!isCompatible(result.preset.bindings, this.#data.bindings))
 			throw new Error("incompatible bindings")
-		return stock.key
+		return result.key
 	}
 
 	get presets() {
@@ -45,10 +44,10 @@ export class Profiles<B extends Bindings> {
 		return getProfile(this.#data, profileKey)
 	}
 
-	async create(key: ProfileKey, profile: DeltaProfile) {
+	async create(key: ProfileKey, custom: Custom) {
 		const {kvs, profiles} = this.#data
-		const basedOn = this.#ensureStockCompatible(profile.basedOn)
-		const custom = {...structuredClone(profile), basedOn}
+		const basedOn = this.#ensurePresetCompatible(custom.basedOn)
+		custom = {...structuredClone(custom), basedOn}
 		profiles.customs.set(key, custom)
 		await kvs.profiles.set(key, custom)
 		this.#data.subby.publish()
@@ -79,7 +78,7 @@ export class Profiles<B extends Bindings> {
 		const staleProfile = got(customs.get(profileKey), "missing custom profile")
 
 		if (changes.delta !== undefined)
-			this.#ensureStockCompatible(staleProfile.basedOn)
+			this.#ensurePresetCompatible(staleProfile.basedOn)
 
 		const {delta = staleProfile.delta} = changes
 		const freshProfile = {...staleProfile, ...changes, delta: structuredClone(delta)}
