@@ -55,10 +55,9 @@ export class Profiles<B extends Bindings> {
 		return key
 	}
 
-	async clone(basedOn: ProfileKey) {
-		const {label, delta = {}} = this.get(basedOn)
-		const baseKey = this.#data.profiles.customs.get(basedOn)?.basedOn ?? basedOn
-		return this.create({basedOn: baseKey, delta, label: `${label} copy`})
+	async clone(profileKey: ProfileKey) {
+		const {label, delta = {}, basedOn = profileKey} = this.get(profileKey)
+		return this.create({basedOn, delta, label: `${label} copy`})
 	}
 
 	async delete(profileKey: ProfileKey) {
