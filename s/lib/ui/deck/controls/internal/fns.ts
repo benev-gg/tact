@@ -3,8 +3,8 @@ import {given} from "@e280/stz"
 import {applyDelta} from "./delta.js"
 import {ControlsData} from "./data.js"
 import {Profile, ProfileKey} from "../../types.js"
-import {Bindings, Rebindings} from "../../../../input/types.js"
 import {Controller} from "../../../../input/controller.js"
+import {Bindings, Rebindings} from "../../../../input/types.js"
 
 export function getPreset<B extends Bindings>(data: ControlsData<B>, key?: ProfileKey) {
 	const {presets, fallback} = data.profiles

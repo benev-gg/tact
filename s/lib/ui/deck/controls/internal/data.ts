@@ -42,7 +42,7 @@ export function makeControlsData<B extends Bindings>(options: ControlsOptions<B>
 		preferences: new RMap<ControllerHandle, ProfileKey>(),
 
 		kvs: {
-			profiles: kv.scope<Custom>("profiles"),
+			customs: kv.scope<Custom>("customs"),
 			preferences: kv.scope<ProfileKey>("preferences"),
 			selectedProfile: kv.cell<ProfileKey>("selectedProfile"),
 		},

@@ -1,18 +1,15 @@
 
 import {signal} from "@e280/strata"
-import {collect, deepEqual, got, setEntries} from "@e280/stz"
+import {collect, got, setEntries} from "@e280/stz"
 
 import {ProfileKey} from "../types.js"
 import {Profiles} from "./internal/profiles.js"
 import {Bindings} from "../../../input/types.js"
-import {getPreset} from "./internal/fns.js"
-import {normalizeDelta} from "./internal/delta.js"
 import {makeControlsData} from "./internal/data.js"
 import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
-import {countExpressions} from "../../../input/investigate/count-expressions.js"
 
 export class Controls<B extends Bindings = any> {
 	#data
@@ -45,26 +42,9 @@ export class Controls<B extends Bindings = any> {
 
 	async load() {
 		const {kvs, controllers, preferences, profiles: {customs}} = this.#data
-		let changed = false
 
 		customs.clear()
-		for (const [key, profile] of await collect(kvs.profiles)) {
-			const {key: basedOn, preset} = getPreset(this.#data, profile.basedOn)
-			const delta = normalizeDelta(preset.bindings, profile.delta)
-
-			if (countExpressions(delta) === 0 && countExpressions(profile.delta) > 0) {
-				await kvs.profiles.delete(key)
-				changed = true
-				continue
-			}
-
-			if (!deepEqual(delta, profile.delta)) {
-				await kvs.profiles.set(key, {...profile, delta})
-				changed = true
-			}
-
-			customs.set(key, {...profile, basedOn, delta})
-		}
+		setEntries(customs, await collect(kvs.customs))
 
 		preferences.clear()
 		setEntries(preferences, await collect(kvs.preferences))
@@ -78,9 +58,6 @@ export class Controls<B extends Bindings = any> {
 
 		for (const controller of controllers.keys())
 			this.#rebind(controller)
-
-		if (changed)
-			this.#data.subby.publish()
 	}
 
 	get controllers() {

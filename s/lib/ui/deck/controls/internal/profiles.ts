@@ -2,7 +2,7 @@
 import {got} from "@e280/stz"
 
 import {ControlsData} from "./data.js"
-import {Custom, Profile, ProfileKey} from "../../types.js"
+import {Custom, ProfileKey} from "../../types.js"
 import {Bindings} from "../../../../input/types.js"
 import {assignProfile, getProfile, getPreset} from "./fns.js"
 import {isCompatible} from "../../../../input/investigate/is-compatible.js"
@@ -49,7 +49,7 @@ export class Profiles<B extends Bindings> {
 		const basedOn = this.#ensurePresetCompatible(custom.basedOn)
 		custom = {...structuredClone(custom), basedOn}
 		profiles.customs.set(key, custom)
-		await kvs.profiles.set(key, custom)
+		await kvs.customs.set(key, custom)
 		this.#data.subby.publish()
 	}
 
@@ -62,7 +62,7 @@ export class Profiles<B extends Bindings> {
 	async delete(profileKey: ProfileKey) {
 		const {kvs, assignments, profiles: {customs, fallback}} = this.#data
 		customs.delete(profileKey)
-		await kvs.profiles.delete(profileKey)
+		await kvs.customs.delete(profileKey)
 		for (const [controller, controllerKey] of assignments)
 			if (controllerKey === profileKey)
 				await assignProfile(this.#data, controller, fallback.key)
@@ -81,16 +81,16 @@ export class Profiles<B extends Bindings> {
 			this.#ensurePresetCompatible(staleProfile.basedOn)
 
 		const {delta = staleProfile.delta} = changes
-		const freshProfile = {...staleProfile, ...changes, delta: structuredClone(delta)}
+		const freshCustom: Custom = {...staleProfile, ...changes, delta: structuredClone(delta)}
 
-		customs.set(profileKey, freshProfile)
+		customs.set(profileKey, freshCustom)
 
 		for (const [controller, controllerKey] of assignments) {
 			if (controllerKey === profileKey)
 				controller.bindings = this.get(profileKey).bindings
 		}
 
-		await kvs.profiles.set(profileKey, freshProfile)
+		await kvs.customs.set(profileKey, freshCustom)
 		this.#data.subby.publish()
 	}
 }
