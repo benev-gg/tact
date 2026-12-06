@@ -93,7 +93,7 @@ i care about the little things. all input types are boiled down to simple number
         inputs.jump.sum // sum of values reported since last frame.
 
         inputs.forward.value
-        inputs.look.value
+        inputs.look.sum
       }
     }, 16.67)
     ```
