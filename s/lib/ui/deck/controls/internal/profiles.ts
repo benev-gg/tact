@@ -1,9 +1,12 @@
 
+import {got} from "@e280/stz"
+
 import {ControlsData} from "./data.js"
-import {Profile, ProfileKey} from "../../types.js"
+import {normalizeDelta} from "./delta.js"
+import {Custom, ProfileKey} from "../../types.js"
 import {assignProfile, getProfile} from "./fns.js"
 import {Bindings} from "../../../../input/types.js"
-import {isCompatible} from "../../../../input/investigate/is-compatible.js"
+import {makeId} from "../../../../utils/make-id.js"
 
 export class Profiles<B extends Bindings> {
 	#data
@@ -12,9 +15,12 @@ export class Profiles<B extends Bindings> {
 		this.#data = data
 	}
 
-	#ensureBindingsAreCompatible(b: B) {
-		if (!isCompatible(b, this.#data.bindings))
-			throw new Error("incompatible bindings")
+	#normalizeCustom(custom: Custom): Custom {
+		const preset = this.#data.profiles.presets.get(custom.basedOn)
+		const delta = preset
+			? normalizeDelta(preset.bindings, custom.delta)
+			: custom.delta
+		return structuredClone({...custom, delta})
 	}
 
 	get presets() {
@@ -40,23 +46,24 @@ export class Profiles<B extends Bindings> {
 		return getProfile(this.#data, profileKey)
 	}
 
-	async create(key: ProfileKey, profile: Profile<B>) {
-		const {kvs, profiles} = this.#data
-		this.#ensureBindingsAreCompatible(profile.bindings)
-		profiles.customs.set(key, profile)
-		await kvs.profiles.set(key, profile)
+	async create(custom: Custom) {
+		const key: ProfileKey = makeId()
+		custom = this.#normalizeCustom(custom)
+		this.#data.profiles.customs.set(key, custom)
+		await this.#data.kvs.customs.set(key, custom)
 		this.#data.subby.publish()
+		return key
 	}
 
-	async clone(key: ProfileKey, basedOn: ProfileKey) {
-		const {label, bindings} = this.get(basedOn)
-		await this.create(key, {basedOn, bindings, label: `${label} copy`})
+	async clone(profileKey: ProfileKey) {
+		const {label, delta = {}, basedOn = profileKey} = this.get(profileKey)
+		return this.create({basedOn, delta, label: `${label} copy`})
 	}
 
 	async delete(profileKey: ProfileKey) {
 		const {kvs, assignments, profiles: {customs, fallback}} = this.#data
 		customs.delete(profileKey)
-		await kvs.profiles.delete(profileKey)
+		await kvs.customs.delete(profileKey)
 		for (const [controller, controllerKey] of assignments)
 			if (controllerKey === profileKey)
 				await assignProfile(this.#data, controller, fallback.key)
@@ -64,26 +71,28 @@ export class Profiles<B extends Bindings> {
 	}
 
 	async update(profileKey: ProfileKey, changes: Partial<{
-			bindings: B
+			delta: Bindings
 			label: string
 		}>) {
 
 		const {kvs, assignments, profiles: {customs}} = this.#data
+		const staleCustom = got(customs.get(profileKey), "missing custom profile")
+		const {delta = staleCustom.delta} = changes
 
-		if (changes.bindings)
-			this.#ensureBindingsAreCompatible(changes.bindings)
+		const freshCustom = this.#normalizeCustom({
+			...staleCustom,
+			...changes,
+			delta,
+		})
 
-		const staleProfile = this.get(profileKey)
-		const freshProfile = {...structuredClone(staleProfile), ...changes}
-
-		customs.set(profileKey, freshProfile)
+		customs.set(profileKey, freshCustom)
 
 		for (const [controller, controllerKey] of assignments) {
 			if (controllerKey === profileKey)
-				controller.bindings = freshProfile.bindings
+				controller.bindings = this.get(profileKey).bindings
 		}
 
-		await kvs.profiles.set(profileKey, freshProfile)
+		await kvs.customs.set(profileKey, freshCustom)
 		this.#data.subby.publish()
 	}
 }

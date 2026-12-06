@@ -1,23 +1,37 @@
 
-import {given, got} from "@e280/stz"
+import {given} from "@e280/stz"
+import {applyDelta} from "./delta.js"
 import {ControlsData} from "./data.js"
-import {ProfileKey} from "../../types.js"
-import {Bindings} from "../../../../input/types.js"
+import {Profile, ProfileKey} from "../../types.js"
 import {Controller} from "../../../../input/controller.js"
+import {Bindings, Rebindings} from "../../../../input/types.js"
+
+export function getPreset<B extends Bindings>(data: ControlsData<B>, key?: ProfileKey) {
+	const {presets, fallback} = data.profiles
+	key ??= fallback.key
+	const preset = presets.get(key)
+	return preset
+		? {key, preset}
+		: fallback
+}
 
 export function getProfile<B extends Bindings>(
 		data: ControlsData<B>,
 		profileKey?: ProfileKey,
-	) {
+	): Profile<B> {
 
-	const {presets, customs, fallback} = data.profiles
+	const custom = given(profileKey, key => data.profiles.customs.get(key))
 
-	if (profileKey === undefined)
-		return fallback.profile
-
-	return customs.get(profileKey)
-		?? presets.get(profileKey)
-		?? got(presets.get(fallback.key))
+	if (custom) {
+		const {preset} = getPreset(data, custom.basedOn)
+		const bindings = applyDelta(preset.bindings, custom.delta)
+		return {...custom, bindings}
+	}
+	else {
+		const {preset} = getPreset(data, profileKey)
+		const bindings = preset.bindings as any as Rebindings<B>
+		return {...preset, bindings}
+	}
 }
 
 export async function assignProfile<B extends Bindings>(

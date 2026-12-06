@@ -10,7 +10,6 @@ import copySvg from "../../icons/akar/copy.svg.js"
 import trashCanSvg from "../../icons/akar/trash-can.svg.js"
 
 import {Labels} from "../../deck/types.js"
-import {makeId} from "../../../utils/make-id.js"
 import {Bindings} from "../../../input/types.js"
 import {Controls} from "../../deck/controls/controls.js"
 import {renderBindings} from "./parts/render-bindings.js"
@@ -27,23 +26,18 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 	const {controls, controls: {profiles}} = options
 
 	const profile = profiles.get(controls.selectedProfileKey)
+	const {delta = {}} = profile
 	const isReadonly = profiles.isPreset(controls.selectedProfileKey)
 
-	const baseline = profile.basedOn
-		? profiles.get(profile.basedOn)
-		: profile
-
-	const updateBindings = async(bindings: Bindings) => {
+	const updateBindings = async(delta: Bindings) => {
 		let key = controls.selectedProfileKey
 
 		if (profiles.isPreset(key)) {
 			const basedOn = key
-			const freshKey = makeId()
-			key = freshKey
-			await profiles.clone(freshKey, basedOn)
+			key = await profiles.clone(basedOn)
 		}
 
-		await profiles.update(key, {bindings})
+		await profiles.update(key, {delta})
 		controls.setSelectedProfileKey(key)
 	}
 
@@ -51,8 +45,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 		profiles.update(profileKey, {label})
 
 	const clone = async() => {
-		const key = makeId()
-		await profiles.clone(key, controls.selectedProfileKey)
+		const key = await profiles.clone(controls.selectedProfileKey)
 		await controls.setSelectedProfileKey(key)
 	}
 
@@ -106,7 +99,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 				${renderBindings(
 					false,
 					profile.bindings,
-					baseline.bindings,
+					delta,
 					options.labels,
 					updateBindings,
 					[],
