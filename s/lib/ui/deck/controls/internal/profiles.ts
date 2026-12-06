@@ -6,7 +6,7 @@ import {normalizeDelta} from "./delta.js"
 import {Custom, ProfileKey} from "../../types.js"
 import {assignProfile, getProfile} from "./fns.js"
 import {Bindings} from "../../../../input/types.js"
-import { makeId } from "../../../../utils/make-id.js"
+import {makeId} from "../../../../utils/make-id.js"
 
 export class Profiles<B extends Bindings> {
 	#data
@@ -78,11 +78,12 @@ export class Profiles<B extends Bindings> {
 
 		const {kvs, assignments, profiles: {customs}} = this.#data
 		const staleCustom = got(customs.get(profileKey), "missing custom profile")
+		const {delta = staleCustom.delta} = changes
 
-		const freshCustom: Custom = this.#normalizeCustom({
+		const freshCustom = this.#normalizeCustom({
 			...staleCustom,
 			...changes,
-			delta: changes.delta ?? staleCustom.delta,
+			delta,
 		})
 
 		customs.set(profileKey, freshCustom)

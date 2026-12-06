@@ -10,7 +10,6 @@ import copySvg from "../../icons/akar/copy.svg.js"
 import trashCanSvg from "../../icons/akar/trash-can.svg.js"
 
 import {Labels} from "../../deck/types.js"
-import {makeId} from "../../../utils/make-id.js"
 import {Bindings} from "../../../input/types.js"
 import {Controls} from "../../deck/controls/controls.js"
 import {renderBindings} from "./parts/render-bindings.js"
