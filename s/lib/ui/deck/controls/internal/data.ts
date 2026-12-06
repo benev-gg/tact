@@ -3,8 +3,8 @@ import {RMap} from "@e280/strata"
 import {got, IdCounter, setEntries, subby} from "@e280/stz"
 
 import {Bindings} from "../../../../input/types.js"
+import {Custom, Preset, ProfileKey} from "../../types.js"
 import {Controller} from "../../../../input/controller.js"
-import {Custom, Preset, Profile, ProfileKey} from "../../types.js"
 import {ControllerHandle, ControllerMeta, ControlsOptions} from "../types.js"
 
 export type ControlsData<B extends Bindings> = (

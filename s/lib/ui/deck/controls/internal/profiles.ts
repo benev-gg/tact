@@ -6,6 +6,7 @@ import {normalizeDelta} from "./delta.js"
 import {Custom, ProfileKey} from "../../types.js"
 import {assignProfile, getProfile} from "./fns.js"
 import {Bindings} from "../../../../input/types.js"
+import { makeId } from "../../../../utils/make-id.js"
 
 export class Profiles<B extends Bindings> {
 	#data
@@ -19,7 +20,7 @@ export class Profiles<B extends Bindings> {
 		const delta = preset
 			? normalizeDelta(preset.bindings, custom.delta)
 			: custom.delta
-		return {...custom, delta}
+		return structuredClone({...custom, delta})
 	}
 
 	get presets() {
@@ -45,17 +46,19 @@ export class Profiles<B extends Bindings> {
 		return getProfile(this.#data, profileKey)
 	}
 
-	async create(key: ProfileKey, custom: Custom) {
+	async create(custom: Custom) {
+		const key: ProfileKey = makeId()
 		custom = this.#normalizeCustom(custom)
 		this.#data.profiles.customs.set(key, custom)
 		await this.#data.kvs.customs.set(key, custom)
 		this.#data.subby.publish()
+		return key
 	}
 
-	async clone(key: ProfileKey, basedOn: ProfileKey) {
+	async clone(basedOn: ProfileKey) {
 		const {label, delta = {}} = this.get(basedOn)
 		const baseKey = this.#data.profiles.customs.get(basedOn)?.basedOn ?? basedOn
-		await this.create(key, {basedOn: baseKey, delta, label: `${label} copy`})
+		return this.create({basedOn: baseKey, delta, label: `${label} copy`})
 	}
 
 	async delete(profileKey: ProfileKey) {
@@ -75,12 +78,11 @@ export class Profiles<B extends Bindings> {
 
 		const {kvs, assignments, profiles: {customs}} = this.#data
 		const staleCustom = got(customs.get(profileKey), "missing custom profile")
-		const {delta = staleCustom.delta} = changes
 
 		const freshCustom: Custom = this.#normalizeCustom({
 			...staleCustom,
 			...changes,
-			delta: structuredClone(delta),
+			delta: changes.delta ?? staleCustom.delta,
 		})
 
 		customs.set(profileKey, freshCustom)

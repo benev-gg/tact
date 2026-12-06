@@ -35,9 +35,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 
 		if (profiles.isPreset(key)) {
 			const basedOn = key
-			const freshKey = makeId()
-			key = freshKey
-			await profiles.clone(freshKey, basedOn)
+			key = await profiles.clone(basedOn)
 		}
 
 		await profiles.update(key, {delta})
@@ -48,8 +46,7 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 		profiles.update(profileKey, {label})
 
 	const clone = async() => {
-		const key = makeId()
-		await profiles.clone(key, controls.selectedProfileKey)
+		const key = await profiles.clone(controls.selectedProfileKey)
 		await controls.setSelectedProfileKey(key)
 	}
 
