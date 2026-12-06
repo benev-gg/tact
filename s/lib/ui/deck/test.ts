@@ -125,6 +125,54 @@ export default suite({
 				source.dispose()
 			}
 		}),
+
+		"player retains customizations across game updates": test(async() => {
+			const {controls, kv} = setupControls()
+
+			const key = await controls.profiles.clone("keyboard")
+			await controls.profiles.update(key, {
+				delta: {
+					jump: "KeyJ",
+					attack: "KeyX",
+				},
+			})
+			await controls.setSelectedProfileKey(key)
+
+			// developer updates the game:
+			// - changes the default jump binding
+			// - removes attack
+			// - introduces sprint
+			const fresh = new Controls({
+				kv,
+				presets: {
+					keyboard: {
+						label: "keyboard",
+						bindings: {
+							jump: "KeyU",
+							sprint: "ShiftLeft",
+						},
+					},
+				},
+			})
+
+			await fresh.load()
+
+			expect(fresh.selectedProfileKey).is(key)
+			expect(fresh.profiles.has(key)).is(true)
+			expect(fresh.profiles.get(key).bindings).deep({
+				jump: "KeyJ",
+				sprint: "ShiftLeft",
+			})
+
+			// player resets their jump override
+			await fresh.profiles.update(key, {delta: {}})
+
+			expect(fresh.profiles.has(key)).is(true)
+			expect(fresh.profiles.get(key).bindings).deep({
+				jump: "KeyU",
+				sprint: "ShiftLeft",
+			})
+		}),
 	},
 
 	"normalizeDelta": {
