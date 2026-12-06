@@ -43,13 +43,16 @@ export class Controls<B extends Bindings = any> {
 	async load() {
 		const {kvs, controllers, preferences, profiles: {customs}} = this.#data
 
+		const freshCustoms = await collect(kvs.customs)
+		const freshPreferences = await collect(kvs.preferences)
+		const selected = await kvs.selectedProfile.get()
+
 		customs.clear()
-		setEntries(customs, await collect(kvs.customs))
+		setEntries(customs, freshCustoms)
 
 		preferences.clear()
-		setEntries(preferences, await collect(kvs.preferences))
+		setEntries(preferences, freshPreferences)
 
-		const selected = await kvs.selectedProfile.get()
 		this.#$selected(
 			(selected && this.profiles.has(selected))
 				? selected

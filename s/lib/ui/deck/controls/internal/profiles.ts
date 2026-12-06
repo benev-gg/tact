@@ -4,22 +4,14 @@ import {got} from "@e280/stz"
 import {ControlsData} from "./data.js"
 import {normalizeDelta} from "./delta.js"
 import {Custom, ProfileKey} from "../../types.js"
+import {assignProfile, getProfile} from "./fns.js"
 import {Bindings} from "../../../../input/types.js"
-import {assignProfile, getProfile, getPreset} from "./fns.js"
-import {isCompatible} from "../../../../input/investigate/is-compatible.js"
 
 export class Profiles<B extends Bindings> {
 	#data
 
 	constructor(data: ControlsData<B>) {
 		this.#data = data
-	}
-
-	#ensurePresetCompatible(key: ProfileKey) {
-		const result = getPreset(this.#data, key)
-		if (!isCompatible(result.preset.bindings, this.#data.bindings))
-			throw new Error("incompatible bindings")
-		return result.key
 	}
 
 	#normalizeCustom(custom: Custom): Custom {
@@ -54,11 +46,9 @@ export class Profiles<B extends Bindings> {
 	}
 
 	async create(key: ProfileKey, custom: Custom) {
-		const {kvs, profiles} = this.#data
-		const basedOn = this.#ensurePresetCompatible(custom.basedOn)
-		custom = this.#normalizeCustom({...structuredClone(custom), basedOn})
-		profiles.customs.set(key, custom)
-		await kvs.customs.set(key, custom)
+		custom = this.#normalizeCustom(custom)
+		this.#data.profiles.customs.set(key, custom)
+		await this.#data.kvs.customs.set(key, custom)
 		this.#data.subby.publish()
 	}
 
@@ -85,10 +75,6 @@ export class Profiles<B extends Bindings> {
 
 		const {kvs, assignments, profiles: {customs}} = this.#data
 		const staleCustom = got(customs.get(profileKey), "missing custom profile")
-
-		if (changes.delta !== undefined)
-			this.#ensurePresetCompatible(staleCustom.basedOn)
-
 		const {delta = staleCustom.delta} = changes
 
 		const freshCustom: Custom = this.#normalizeCustom({
