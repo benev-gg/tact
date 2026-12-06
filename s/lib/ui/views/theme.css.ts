@@ -60,6 +60,7 @@ ${cssReset}
 
 	&:is(:hover, :focus-visible) { opacity: 1; }
 	&:active { opacity: 0.8; }
+	&[disabled] { opacity: 0.3; cursor: default; }
 
 	svg {
 		width: 1.2em;

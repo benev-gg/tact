@@ -15,7 +15,7 @@ import {capturePointerChord} from "../parts/capture-pointer-chord.js"
 export const RecorderView = lightView((
 		isReadonly: boolean,
 		update: (e: Expression) => void,
-		reset: () => void,
+		reset: (() => void) | undefined,
 		content: Content,
 	) => {
 
@@ -44,7 +44,7 @@ export const RecorderView = lightView((
 
 	function haltAndReset() {
 		haltRecording()
-		reset()
+		reset?.()
 	}
 
 	useUnmount(haltRecording)
@@ -66,7 +66,8 @@ export const RecorderView = lightView((
 				<button
 					theme-button=naked
 					title="reset to default"
-					@click=${haltAndReset}>
+					@click=${haltAndReset}
+					?disabled="${!reset}">
 					${backspaceSvg}
 				</button>
 			`}

@@ -3,9 +3,9 @@ import {html} from "lit"
 import {Content} from "@e280/sly"
 import {Labels} from "../../../deck/types.js"
 import {Bindings} from "../../../../input/types.js"
-import {Expression} from "../../../../input/expression.js"
 import {RecorderView} from "../subviews/recorder.js"
 import {ExpressionView} from "../subviews/expression.js"
+import {Expression} from "../../../../input/expression.js"
 import {isExpression} from "../../../../input/investigate/is-expression.js"
 
 export function renderBindings(
@@ -18,10 +18,7 @@ export function renderBindings(
 	): Content {
 
 	if (isExpression(bindings))
-		return html`
-			${isExpression(delta) ? html`<small>customized</small>` : null}
-			${ExpressionView(isReadonly, bindings, update)}
-		`
+		return ExpressionView(isReadonly, bindings, update)
 
 	const overrides = isExpression(delta) ? {} : delta
 	return Object.entries(bindings).map(([key, child]) => (
@@ -73,15 +70,18 @@ function renderExpression(
 	const label = (labels && labels[path.join(".")]) ?? key
 	const customized = Object.hasOwn(delta, key) && isExpression(delta[key])
 	const update2 = (fresh: Bindings) => update({...delta, [key]: fresh})
-	const reset = () => {
-		const fresh = {...delta}
-		delete fresh[key]
-		update(fresh)
-	}
+
+	const reset = customized
+		? (() => {
+			const fresh = {...delta}
+			delete fresh[key]
+			update(fresh)
+		})
+		: undefined
 
 	return html`
-		<div class=expression>
-			<strong>${label} ${customized ? html`<small>customized</small>` : null}</strong>
+		<div class=expression ?data-inherited="${!customized}">
+			<strong>${label}</strong>
 			${RecorderView(isReadonly, update2, reset, ExpressionView(
 				isReadonly,
 				expression,
