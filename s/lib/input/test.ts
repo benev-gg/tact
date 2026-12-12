@@ -8,9 +8,11 @@ import {quickbind} from "./testing/quickbind.js"
 import {isCompatible} from "./investigate/is-compatible.js"
 
 import parcel from "./data/test.js"
+import simple from "./simple/test.js"
 
 export default suite({
 	parcel,
+	simple,
 
 	"roundtrip": test(async() => {
 		const {sample, solve} = quickbind("KeyE")

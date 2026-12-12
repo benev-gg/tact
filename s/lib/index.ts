@@ -12,6 +12,8 @@ export * from "./input/utils/is-down.js"
 export * from "./input/controller.js"
 export * from "./input/decoder.js"
 export * from "./input/expression.js"
+export * from "./input/simple/types.js"
+export * from "./input/simple/compile.js"
 export * from "./input/types.js"
 
 export * from "./ui/deck/controls/controls.js"
