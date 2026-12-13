@@ -1,6 +1,4 @@
 
-import type {Expression} from "../expression.js"
-
 export type Modifiers = {
 	ctrl: boolean
 	alt: boolean
@@ -16,13 +14,5 @@ export type SimpleButton = [
 	timing: Timing | null,
 ]
 
-export type SimpleExpression = SimpleButton[]
-export type SimpleBindings = {[key: string]: SimpleExpression | SimpleBindings}
+export type SimpleExpression = ["simple", ...SimpleButton[]]
 
-export type CompiledSimpleBindings<B extends SimpleExpression | SimpleBindings> = (
-	B extends SimpleExpression
-		? Expression
-		: B extends SimpleBindings
-			? {[K in keyof B]: CompiledSimpleBindings<B[K]>}
-			: never
-)

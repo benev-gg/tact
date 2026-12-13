@@ -15,6 +15,7 @@ import {PointerSource} from "../../../input/sources/pointer.js"
 import {KeyboardSource} from "../../../input/sources/keyboard.js"
 
 import {makeDeckElement} from "../../views/deck/view.js"
+import {makeSimpleElement} from "../../simple/view.js"
 import {makeCustomizeElement} from "../../views/customize/view.js"
 import {makeVisualizerElement} from "../../views/visualizer/view.js"
 import {makeControllersElement} from "../../views/controllers/view.js"
@@ -33,6 +34,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 
 	const elements = {
 		TactDeck: makeDeckElement(deck),
+		TactSimple: makeSimpleElement(deck),
 		TactCustomize: makeCustomizeElement(deck),
 		TactControllers: makeControllersElement(deck),
 		TactVisualizer: makeVisualizerElement(visualizer),

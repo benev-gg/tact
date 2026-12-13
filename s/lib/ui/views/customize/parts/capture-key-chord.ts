@@ -1,5 +1,6 @@
 
 import {ev} from "@e280/stz"
+import {mod} from "../../../../input/utils/mod.js"
 import {Expression} from "../../../../input/expression.js"
 
 export function captureKeyChord(
@@ -9,14 +10,6 @@ export function captureKeyChord(
 
 	const held = new Set<string>()
 	const seen = new Set<string>()
-
-	function mod(code: string) {
-		if (code === "ShiftLeft" || code === "ShiftRight") return "shift"
-		if (code === "ControlLeft" || code === "ControlRight") return "ctrl"
-		if (code === "MetaLeft" || code === "MetaRight") return "meta"
-		if (code === "AltLeft" || code === "AltRight") return "alt"
-		return undefined
-	}
 
 	const stop = ev(window, {
 		blur: () => halt(),

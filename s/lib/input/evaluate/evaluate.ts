@@ -5,6 +5,7 @@ import {guarantee, isHappy, isNumber, isString} from "@e280/stz"
 import {isDown} from "../utils/is-down.js"
 import {EvaluationContext} from "./context.js"
 import type {Expression} from "../expression.js"
+import {compileSimpleExpression} from "../simple/compile.js"
 
 export function evaluate(
 		context: EvaluationContext,
@@ -35,6 +36,13 @@ export function evaluate(
 		return getSamplePeak(expression, 0)
 
 	else switch (expression[0]) {
+		case "simple": {
+			const compiled = guarantee(context.compiledSimple, expression,
+				() => compileSimpleExpression(expression)
+			)
+			return e(compiled)
+		}
+
 		case "??": {
 			const [, code, fallback] = expression
 			return getSamplePeak(code, e(fallback))

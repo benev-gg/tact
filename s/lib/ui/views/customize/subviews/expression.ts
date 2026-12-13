@@ -5,6 +5,7 @@ import {isArray, isHappy, isNumber, isString} from "@e280/stz"
 
 import {Expression} from "../../../../input/expression.js"
 import xSmallSvg from "../../../icons/akar/x-small.svg.js"
+import {compileSimpleExpression} from "../../../../input/simple/compile.js"
 
 export const ExpressionView = lightView((
 		isReadonly: boolean,
@@ -53,6 +54,16 @@ export const ExpressionView = lightView((
 				update(value)
 			}}"/>
 		`
+
+	if (isArray(expression) && expression[0] === "simple") {
+		const compiled = compileSimpleExpression(expression)
+		return html`
+			<div class=bracket>
+				<strong>simple</strong>
+				${ExpressionView(isReadonly, compiled, update)}
+			</div>
+		`
+	}
 
 	if (isArray(expression))
 		return (expression[0] === "mod") ? html`

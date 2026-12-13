@@ -1,9 +1,6 @@
 
-import {obmap} from "@e280/stz"
-
-import type {Bindings} from "../types.js"
 import type {Expression} from "../expression.js"
-import type {SimpleButton, SimpleBindings, CompiledSimpleBindings} from "./types.js"
+import type {SimpleButton, SimpleExpression} from "./types.js"
 
 function compileButton([code, modifiers, timing]: SimpleButton): Expression {
 	const keys = (["ctrl", "alt", "shift", "meta"] as const)
@@ -15,17 +12,10 @@ function compileButton([code, modifiers, timing]: SimpleButton): Expression {
 	return chord
 }
 
-function compile(bindings: SimpleBindings) {
-	return obmap(bindings, (value): Bindings => {
-		if (!Array.isArray(value)) return compile(value)
-		const buttons = value.map(compileButton)
-		if (buttons.length === 0) return null
-		if (buttons.length === 1) return buttons[0]
-		return ["max", ...buttons]
-	})
-}
-
-export function compileSimpleBindings<B extends SimpleBindings>(bindings: B) {
-	return compile(bindings) as CompiledSimpleBindings<B>
+export function compileSimpleExpression([, ...buttons]: SimpleExpression): Expression {
+	const compiled = buttons.map(compileButton)
+	if (compiled.length === 0) return null
+	if (compiled.length === 1) return compiled[0]
+	return ["max", ...compiled]
 }
 

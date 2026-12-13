@@ -1,10 +1,13 @@
 
+import type {SimpleExpression} from "./simple/types.js"
+
 export type Expression = (
 	| null
 	| number // constants for doing math.
 
 	// samplers
 	| string // use last-known sample value for a code like "KeyW", "pointer.move.up".
+	| SimpleExpression // simple button alternatives.
 	| ["??", code: string, fallback: Expression] // define a fallback value.
 	| ["accumulate", string] // sum values this frame.
 	| ["up", string] // count releases this frame.

@@ -14,6 +14,7 @@ export * from "./input/decoder.js"
 export * from "./input/expression.js"
 export * from "./input/simple/types.js"
 export * from "./input/simple/compile.js"
+export * from "./ui/simple/view.js"
 export * from "./input/types.js"
 
 export * from "./ui/deck/controls/controls.js"

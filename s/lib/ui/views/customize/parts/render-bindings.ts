@@ -3,10 +3,15 @@ import {html} from "lit"
 import {Content} from "@e280/sly"
 import {Labels} from "../../../deck/types.js"
 import {Bindings} from "../../../../input/types.js"
-import {RecorderView} from "../subviews/recorder.js"
-import {ExpressionView} from "../subviews/expression.js"
 import {Expression} from "../../../../input/expression.js"
 import {isExpression} from "../../../../input/investigate/is-expression.js"
+
+export type RenderExpression = (
+	isReadonly: boolean,
+	expression: Expression,
+	update: (expression: Expression) => void,
+	reset?: () => void,
+) => Content
 
 export function renderBindings(
 		isReadonly: boolean,
@@ -15,16 +20,17 @@ export function renderBindings(
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
+		render: RenderExpression,
 	): Content {
 
 	if (isExpression(bindings))
-		return ExpressionView(isReadonly, bindings, update)
+		return render(isReadonly, bindings, update)
 
 	const overrides = isExpression(delta) ? {} : delta
 	return Object.entries(bindings).map(([key, child]) => (
 		isExpression(child)
-			? renderExpression(isReadonly, child, overrides, labels, update, [...path, key])
-			: renderGroup(isReadonly, child, overrides, labels, update, [...path, key])
+			? renderExpression(isReadonly, child, overrides, labels, update, [...path, key], render)
+			: renderGroup(isReadonly, child, overrides, labels, update, [...path, key], render)
 	))
 }
 
@@ -35,6 +41,7 @@ function renderGroup(
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
+		render: RenderExpression,
 	) {
 
 	const key = path.at(-1)!
@@ -51,6 +58,7 @@ function renderGroup(
 					labels,
 					fresh => update({...delta, [key]: fresh}),
 					path,
+					render,
 				)}
 			</div>
 		</details>
@@ -64,6 +72,7 @@ function renderExpression(
 		labels: Labels | undefined,
 		update: (b: Bindings) => void,
 		path: string[],
+		render: RenderExpression,
 	) {
 
 	const key = path.at(-1)!
@@ -80,13 +89,9 @@ function renderExpression(
 		: undefined
 
 	return html`
-		<div class=expression ?data-inherited="${!customized}">
+		<div class=expression part=action ?data-inherited="${!customized}">
 			<strong>${label}</strong>
-			${RecorderView(isReadonly, update2, reset, ExpressionView(
-				isReadonly,
-				expression,
-				update2
-			))}
+			${render(isReadonly, expression, update2, reset)}
 		</div>
 	`
 }
