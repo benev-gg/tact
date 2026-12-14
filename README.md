@@ -118,6 +118,38 @@ i care about the little things. all input types are boiled down to simple number
 
 <br/>
 
+## Simple bindings
+
+Pass `SimpleLanguage` to `setupTact` or `setupDeck` to author shortcuts with optional modifiers and tap or hold durations in milliseconds. Each action can have multiple alternatives.
+
+```ts
+import {Players, setupTact, SimpleLanguage} from "@benev/tact"
+
+const tact = await setupTact({
+  maxPlayers: 1,
+  namespace: "my-app",
+  language: SimpleLanguage,
+  presets: {
+    keyboard: {
+      label: "Keyboard",
+      bindings: {
+        jump: ["simple", ["Space", null, null], ["KeyJ", null, null]],
+        sprint: ["simple", ["KeyW", {shift: true}, ["hold", 300]]],
+      },
+    },
+  },
+})
+
+tact.mouseKeyboard()
+tact.registerElements()
+
+const players = new Players(tact.deck.hub.bindings)
+```
+
+Presets and saved profiles keep their original expressions. The hub exposes compiled bindings for `Players` and `Decoder`. Omit `language` to use `StandardLanguage` with existing saves. Custom languages implement `Language<E>` and use a stable, unique `name` that partitions their saved profiles and synchronization within the application namespace.
+
+<br/>
+
 ## 🎮 get down to brass tacks.
 > *for simpler apps, you can use tact's composable parts more directly.*
 

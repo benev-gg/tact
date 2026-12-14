@@ -42,6 +42,8 @@ export default template(import.meta.url, async orb => html`
 					<div>
 						<blockquote>"from keypress to couch co-op"</blockquote>
 						<p class=links>
+							<a href="./simple/">simple bindings demo</a>
+							<span>—</span>
 							<a href="./gamepad/">gamepad visualizer</a>
 							<span>—</span>
 							<a href="https://github.com/benev-gg/tact">github</a>
