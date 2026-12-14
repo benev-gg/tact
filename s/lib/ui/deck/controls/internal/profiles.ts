@@ -1,24 +1,25 @@
 
-import {got} from "@e280/stz"
+import {deepEqual, got} from "@e280/stz"
 
 import {ControlsData} from "./data.js"
 import {normalizeDelta} from "./delta.js"
 import {Custom, ProfileKey} from "../../types.js"
-import {assignProfile, getProfile} from "./fns.js"
-import {Bindings} from "../../../../input/types.js"
+import {assignProfile, getProfile, resolveCustom} from "./fns.js"
+import {BindingTree, compileBindings} from "../../language.js"
+import {Expression} from "../../../../input/expression.js"
 import {makeId} from "../../../../utils/make-id.js"
 
-export class Profiles<B extends Bindings> {
+export class Profiles<B extends BindingTree<E>, E = Expression> {
 	#data
 
-	constructor(data: ControlsData<B>) {
+	constructor(data: ControlsData<B, E>) {
 		this.#data = data
 	}
 
-	#normalizeCustom(custom: Custom): Custom {
+	#normalizeCustom(custom: Custom<E>): Custom<E> {
 		const preset = this.#data.profiles.presets.get(custom.basedOn)
 		const delta = preset
-			? normalizeDelta(preset.bindings, custom.delta)
+			? normalizeDelta<E>(preset.bindings, custom.delta, this.#data.language.isExpression)
 			: custom.delta
 		return structuredClone({...custom, delta})
 	}
@@ -46,7 +47,7 @@ export class Profiles<B extends Bindings> {
 		return getProfile(this.#data, profileKey)
 	}
 
-	async create(custom: Custom) {
+	async create(custom: Custom<E>) {
 		const key: ProfileKey = makeId()
 		custom = this.#normalizeCustom(custom)
 		this.#data.profiles.customs.set(key, custom)
@@ -56,7 +57,7 @@ export class Profiles<B extends Bindings> {
 	}
 
 	async clone(profileKey: ProfileKey) {
-		const {label, delta = {}, basedOn = profileKey} = this.get(profileKey)
+		const {label, delta, basedOn = profileKey} = this.get(profileKey)
 		return this.create({basedOn, delta, label: `${label} copy`})
 	}
 
@@ -71,27 +72,31 @@ export class Profiles<B extends Bindings> {
 	}
 
 	async update(profileKey: ProfileKey, changes: Partial<{
-			delta: Bindings
+			delta: BindingTree<E> | undefined
 			label: string
 		}>) {
 
 		const {kvs, assignments, profiles: {customs}} = this.#data
 		const staleCustom = got(customs.get(profileKey), "missing custom profile")
-		const {delta = staleCustom.delta} = changes
 
 		const freshCustom = this.#normalizeCustom({
 			...staleCustom,
 			...changes,
-			delta,
 		})
 
-		customs.set(profileKey, freshCustom)
-
-		for (const [controller, controllerKey] of assignments) {
-			if (controllerKey === profileKey)
-				controller.bindings = this.get(profileKey).bindings
+		if (!deepEqual(staleCustom.delta, freshCustom.delta)) {
+			const controllers = [...assignments]
+				.filter(([, key]) => key === profileKey)
+				.map(([controller]) => controller)
+			if (controllers.length) {
+				const {bindings: resolved} = resolveCustom(this.#data, freshCustom)
+				const bindings = compileBindings(resolved as BindingTree<E>, this.#data.language)
+				for (const controller of controllers)
+					controller.bindings = bindings
+			}
 		}
 
+		customs.set(profileKey, freshCustom)
 		await kvs.customs.set(profileKey, freshCustom)
 		this.#data.subby.publish()
 	}

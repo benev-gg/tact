@@ -77,50 +77,17 @@ export default css`@layer view {
 			margin-bottom: calc(var(--space) * 2);
 		}
 
-		div {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: stretch;
-			gap: var(--nib);
-		}
-
 		> strong {
 			font-weight: normal;
 		}
 
-		> div {
-			flex-wrap: nowrap;
+		.editor {
 			margin-left: auto;
 			padding-left: 1em;
-
-			input {
-				font: inherit;
-				color: inherit;
-				width: 8em;
-
-				&[type="number"] {
-					width: 5em;
-				}
-			}
 		}
 
-		.bracket {
-			justify-content: end;
-			align-items: center;
-			gap: var(--nib);
-			padding: 2px var(--nib);
-			background: color-mix(in oklch, #aaa2, var(--slate) 80%);
-			box-shadow: 0.1em 0.2em 0.5em #0002;
-			border: 1px solid #fff4;
-			border-radius: 0.2em;
-
-			&.mod {
-				gap: var(--nib);
-			}
-
-			> strong {
-				margin-right: auto;
-			}
+		[data-tact-reset] {
+			align-self: stretch;
 		}
 	}
 
@@ -133,14 +100,6 @@ export default css`@layer view {
 		border-left: 1px solid oklch(from var(--prime) l c h / 20%);
 	}
 
-	.expression .recorder {
-		display: flex;
-		gap: var(--pad);
-
-		&[data-recording] {
-			color: var(--recording);
-		}
-	}
 }
 
 }`

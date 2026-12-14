@@ -8,11 +8,11 @@ import themeCss from "../theme.css.js"
 import gameControllerSvg from "../../icons/akar/game-controller.svg.js"
 import settingsHorizontalSvg from "../../icons/akar/settings-horizontal.svg.js"
 
-import {Deck} from "../../deck/types.js"
+import {ControllersDeck} from "./types.js"
 import {CustomizeView} from "../customize/view.js"
 import {ControllersView} from "../controllers/view.js"
 
-export const [DeckView, makeDeckElement] = shadowDuplex((deck: Deck) => {
+export const [DeckView, makeDeckElement] = shadowDuplex((deck: ControllersDeck & Parameters<typeof CustomizeView>[0]) => {
 	useName("deck")
 	useCss(themeCss, styleCss)
 	const tabsControl = useOnce(() => new TabsControl())

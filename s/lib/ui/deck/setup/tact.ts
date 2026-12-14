@@ -3,11 +3,13 @@ import {disposer} from "@e280/stz"
 import {register} from "@e280/sly"
 
 import {setupDeck} from "./deck.js"
+import {Presets} from "../types.js"
 import {SetupParams} from "./types.js"
+import {BindingTree} from "../language.js"
+import {Expression} from "../../../input/expression.js"
 import {Bindings} from "../../../input/types.js"
 import {autoGamepads} from "../auto-gamepads.js"
 import {ellipsis} from "../../../utils/ellipsis.js"
-import {firstPreset} from "../utils/first-preset.js"
 import {Controller} from "../../../input/controller.js"
 import {Sources} from "../../../input/sources/sources.js"
 import {Visualizer} from "../../views/visualizer/visualizer.js"
@@ -22,13 +24,23 @@ import {makeControllersElement} from "../../views/controllers/view.js"
 import devicesSvg from "../../icons/akar/devices.svg.js"
 import gameControllerSvg from "../../icons/akar/game-controller.svg.js"
 
-export type Tact = Awaited<ReturnType<typeof setupTact>>
+export type Tact<B extends BindingTree<E> = any, E = Expression> = (
+	Awaited<ReturnType<typeof setup<B, E>>>
+)
 
-export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
+export const setupTact: {
+	<B extends Bindings>(params: SetupParams<B>): Promise<Tact<B>>
+	<const P extends Presets<BindingTree<E>>, E>(
+		params: SetupParams<BindingTree<E>, E> & {presets: P},
+	): Promise<Tact<P[keyof P]["bindings"], E>>
+	<B extends BindingTree<E>, E>(params: SetupParams<B, E>): Promise<Tact<B, E>>
+} = setup
+
+async function setup<B extends BindingTree<E>, E>(params: SetupParams<B, E>) {
 	const {dispose, schedule, disposable} = disposer()
 
-	const deck = disposable(await setupDeck(params))
-	const first = firstPreset(deck.controls.presets)
+	const deck = disposable(await setupDeck<B, E>(params))
+	const {fallbackProfileKey} = deck.controls
 	const visualizer = new Visualizer()
 
 	const elements = {
@@ -46,7 +58,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 				handle,
 				tooltip: handle,
 				name: ellipsis(handle, 32),
-				defaultProfileKey: defaultProfileKey ?? first.key,
+				defaultProfileKey: defaultProfileKey ?? fallbackProfileKey,
 			})
 			return () => deck.controls.detach(controller)
 		})
@@ -55,7 +67,6 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 	}
 
 	function mouseKeyboard() {
-		const {key, profile} = first
 		const d2 = disposer()
 
 		const pointer = d2.disposable(new PointerSource())
@@ -64,7 +75,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 
 		const controller = d2.disposable(new Controller({
 			source,
-			bindings: profile.bindings,
+			bindings: deck.hub.bindings,
 		}))
 
 		deck.hub.plug(controller)
@@ -74,7 +85,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 			handle: "standard",
 			name: "mouse/keyboard",
 			tooltip: "",
-			defaultProfileKey: key,
+			defaultProfileKey: fallbackProfileKey,
 		})
 
 		d2.schedule(() => {

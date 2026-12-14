@@ -1,17 +1,23 @@
 
 import {obmap} from "@e280/stz"
-import type {Bindings, Rebindings} from "../../../../input/types.js"
-import {isExpression} from "../../../../input/investigate/is-expression.js"
+import {BindingShape, BindingTree, Language} from "../../language.js"
 
-export function normalizeDelta(bindings: Bindings, delta: Bindings): Bindings {
-	function recurse(b: Bindings, d: Bindings): Bindings | undefined {
+type Discriminator<E> = Language<E>["isExpression"]
+
+export function normalizeDelta<E>(
+		bindings: BindingTree<NoInfer<E>>,
+		delta: BindingTree<NoInfer<E>> | undefined,
+		isExpression: Discriminator<E>,
+	): BindingTree<E> | undefined {
+
+	function recurse(b: BindingTree<E>, d: BindingTree<E>): BindingTree<E> | undefined {
 		if (isExpression(b))
 			return isExpression(d) ? d : undefined
 
 		if (isExpression(d))
 			return undefined
 
-		const entries: [string, Bindings][] = []
+		const entries: [string, BindingTree<E>][] = []
 
 		for (const [key, child] of Object.entries(d)) {
 			if (!Object.hasOwn(b, key))
@@ -28,21 +34,30 @@ export function normalizeDelta(bindings: Bindings, delta: Bindings): Bindings {
 			: undefined
 	}
 
-	const normalized = recurse(bindings, delta)
-	return normalized === undefined ? {} : normalized
+	const normalized = delta === undefined ? undefined : recurse(bindings, delta)
+	return normalized === undefined && !isExpression({}) ? {} : normalized
 }
 
-export function applyDelta<B extends Bindings>(bindings: B, delta: Bindings): Rebindings<B> {
-	if (isExpression(bindings))
-		return (isExpression(delta) ? delta : bindings) as Rebindings<B>
+export function applyDelta<B extends BindingTree<E>, E>(
+		bindings: B,
+		delta: BindingTree<NoInfer<E>> | undefined,
+		isExpression: Discriminator<E>,
+	): BindingShape<B, E, E> {
 
-	if (isExpression(delta))
-		return bindings as any as Rebindings<B>
+	function recurse(b: BindingTree<E>, d: BindingTree<E> | undefined): BindingTree<E> {
+		if (d === undefined)
+			return b
 
-	return obmap(bindings, (child, key) =>
-		Object.hasOwn(delta, key)
-			? applyDelta(child, delta[key])
-			: child
-	) as Rebindings<B>
+		if (isExpression(b))
+			return isExpression(d) ? d : b
+
+		if (isExpression(d))
+			return b
+
+		return obmap(b, (child, key) =>
+			Object.hasOwn(d, key) ? recurse(child, d[key]) : child
+		)
+	}
+
+	return recurse(bindings, delta) as BindingShape<B, E, E>
 }
-

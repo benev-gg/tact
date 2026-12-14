@@ -1,30 +1,36 @@
 
 import {signal} from "@e280/strata"
-import {collect, got, setEntries} from "@e280/stz"
+import {collect, deepEqual, setEntries} from "@e280/stz"
 
 import {ProfileKey} from "../types.js"
 import {Profiles} from "./internal/profiles.js"
-import {Bindings} from "../../../input/types.js"
+import {BindingTree} from "../language.js"
+import {compileProfile} from "./internal/fns.js"
+import {Expression} from "../../../input/expression.js"
 import {makeControlsData} from "./internal/data.js"
-import {firstPreset} from "../utils/first-preset.js"
 import {Assignments} from "./internal/assignments.js"
 import {Controller} from "../../../input/controller.js"
 import {ControllerMeta, ControlsOptions} from "./types.js"
 
-export class Controls<B extends Bindings = any> {
+export class Controls<const B extends BindingTree<E> = any, E = Expression> {
 	#data
 	profiles
 	assignments
 	readonly presets
 
 	#$selected
+	#loading = Promise.resolve()
 
-	constructor(options: ControlsOptions<B>) {
-		this.#data = makeControlsData(options)
+	constructor(options: ControlsOptions<B, E>) {
+		this.#data = makeControlsData<B, E>(options)
 		this.profiles = new Profiles(this.#data)
 		this.assignments = new Assignments(this.#data)
 		this.presets = options.presets
-		this.#$selected = signal<ProfileKey>(firstPreset(options.presets).key)
+		this.#$selected = signal<ProfileKey>(this.fallbackProfileKey)
+	}
+
+	get language() {
+		return this.#data.language
 	}
 
 	get on() {
@@ -38,14 +44,28 @@ export class Controls<B extends Bindings = any> {
 	async setSelectedProfileKey(key: ProfileKey) {
 		this.#$selected.set(key)
 		await this.#data.kvs.selectedProfile.set(key)
+		this.#data.subby.publish()
 	}
 
-	async load() {
-		const {kvs, controllers, preferences, profiles: {customs}} = this.#data
+	load() {
+		const load = () => this.#load()
+		this.#loading = this.#loading.then(load, load)
+		return this.#loading
+	}
+
+	async #load() {
+		const {kvs, controllers, assignments, preferences, profiles: {customs}} = this.#data
 
 		const freshCustoms = await collect(kvs.customs)
 		const freshPreferences = await collect(kvs.preferences)
 		const selected = await kvs.selectedProfile.get()
+
+		const changed = new Set(freshCustoms
+			.filter(([key, custom]) => {
+				const previous = customs.get(key)
+				return previous?.basedOn !== custom.basedOn || !deepEqual(previous.delta, custom.delta)
+			})
+			.map(([key]) => key))
 
 		customs.clear()
 		setEntries(customs, freshCustoms)
@@ -59,8 +79,13 @@ export class Controls<B extends Bindings = any> {
 				: this.fallbackProfileKey
 		)
 
-		for (const controller of controllers.keys())
-			this.#rebind(controller)
+		for (const [controller, meta] of controllers) {
+			const key = this.#profileKey(meta)
+			if (key !== assignments.get(controller) || changed.has(key)) {
+				controller.bindings = compileProfile(this.#data, key)
+				assignments.set(controller, key)
+			}
+		}
 	}
 
 	get controllers() {
@@ -76,9 +101,11 @@ export class Controls<B extends Bindings = any> {
 	}
 
 	attach(controller: Controller, meta: Omit<ControllerMeta, "id">) {
-		const id = this.#data.idCounter.next()
-		this.#data.controllers.set(controller, {...meta, id})
-		this.#rebind(controller)
+		const {assignments, controllers, idCounter} = this.#data
+		const key = this.#profileKey(meta, assignments.get(controller))
+		controller.bindings = compileProfile(this.#data, key)
+		controllers.set(controller, {...meta, id: idCounter.next()})
+		assignments.set(controller, key)
 	}
 
 	detach(controller: Controller) {
@@ -86,20 +113,8 @@ export class Controls<B extends Bindings = any> {
 		this.#data.assignments.delete(controller)
 	}
 
-	#rebind(controller: Controller) {
-		const {preferences, assignments, controllers} = this.#data
-		const meta = got(controllers.get(controller))
-
-		const wanted = assignments.get(controller)
-			?? preferences.get(meta.handle)
-			?? meta.defaultProfileKey
-
-		const profileKey = this.profiles.has(wanted)
-			? wanted
-			: this.fallbackProfileKey
-
-		controller.bindings = this.profiles.get(profileKey).bindings
-		assignments.set(controller, profileKey)
+	#profileKey(meta: Omit<ControllerMeta, "id">, assigned?: ProfileKey) {
+		const wanted = assigned ?? this.#data.preferences.get(meta.handle) ?? meta.defaultProfileKey
+		return this.profiles.has(wanted) ? wanted : this.fallbackProfileKey
 	}
 }
-

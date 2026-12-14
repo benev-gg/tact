@@ -27,3 +27,8 @@ export * from "./ui/views/deck/view.js"
 export * from "./ui/views/controllers/view.js"
 export * from "./ui/views/visualizer/view.js"
 
+export * from "./ui/deck/language.js"
+export * from "./ui/deck/setup/types.js"
+export * from "./ui/languages/standard/language.js"
+export * from "./ui/languages/simple/language.js"
+export * from "./ui/languages/simple/types.js"

@@ -1,13 +1,14 @@
 
 import {assignProfile} from "./fns.js"
+import {BindingTree} from "../../language.js"
 import {ControlsData} from "./data.js"
 import {ProfileKey} from "../../types.js"
 import {Controller} from "../../../../input/controller.js"
 
-export class Assignments {
+export class Assignments<B extends BindingTree<E>, E> {
 	#data
 
-	constructor(data: ControlsData<any>) {
+	constructor(data: ControlsData<B, E>) {
 		this.#data = data
 	}
 

@@ -1,5 +1,6 @@
 
 import {html} from "lit"
+import {repeat} from "lit/directives/repeat.js"
 import {given, when} from "@e280/stz"
 import {shadowDuplex, useCss, useName} from "@e280/sly"
 
@@ -10,35 +11,35 @@ import copySvg from "../../icons/akar/copy.svg.js"
 import trashCanSvg from "../../icons/akar/trash-can.svg.js"
 
 import {Labels} from "../../deck/types.js"
-import {Bindings} from "../../../input/types.js"
+import {BindingTree} from "../../deck/language.js"
 import {Controls} from "../../deck/controls/controls.js"
-import {renderBindings} from "./parts/render-bindings.js"
+import {Edit, renderBindings} from "./parts/render-bindings.js"
 import {ProfileSelectView} from "../profile-select/view.js"
 
-export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
-		controls: Controls
+function renderCustomize<B extends BindingTree<E>, E>(options: {
+		controls: Controls<B, E>
 		labels?: Labels
-	}) => {
+	}) {
 
 	useName("customize")
 	useCss(themeCss, styleCss)
 
-	const {controls, controls: {profiles}} = options
+	const {controls, controls: {language, profiles}} = options
+	const profileKey = controls.selectedProfileKey
+	const profile = profiles.get(profileKey)
+	const isReadonly = profiles.isPreset(profileKey)
 
-	const profile = profiles.get(controls.selectedProfileKey)
-	const {delta = {}} = profile
-	const isReadonly = profiles.isPreset(controls.selectedProfileKey)
-
-	const updateBindings = async(delta: Bindings) => {
-		let key = controls.selectedProfileKey
+	const updateBindings = async(edit: Edit<E>) => {
+		let key = profileKey
 
 		if (profiles.isPreset(key)) {
 			const basedOn = key
 			key = await profiles.clone(basedOn)
 		}
 
-		await profiles.update(key, {delta})
-		controls.setSelectedProfileKey(key)
+		await profiles.update(key, {delta: edit(profiles.get(key).delta)})
+		if (key !== profileKey && controls.selectedProfileKey === profileKey)
+			await controls.setSelectedProfileKey(key)
 	}
 
 	const updateLabel = (profileKey: string, label: string) =>
@@ -96,16 +97,16 @@ export const [CustomizeView, makeCustomizeElement] = shadowDuplex((options: {
 			</header>
 
 			<div class=bindings>
-				${renderBindings(
-					false,
-					profile.bindings,
-					delta,
+				${repeat([profileKey], key => key, () => renderBindings(
+					language,
+					profile.bindings as BindingTree<E>,
+					profile.delta,
 					options.labels,
 					updateBindings,
-					[],
-				)}
+				))}
 			</div>
 		</div>
 	`
-})
+}
 
+export const [CustomizeView, makeCustomizeElement] = shadowDuplex(renderCustomize<any, any>)

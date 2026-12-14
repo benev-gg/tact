@@ -1,6 +1,7 @@
 
 import {ev} from "@e280/stz"
-import {Expression} from "../../../../input/expression.js"
+import {modifierKey} from "../modifier.js"
+import {Expression} from "../../../input/expression.js"
 
 export function captureKeyChord(
 		update: (code: Expression) => void,
@@ -9,14 +10,6 @@ export function captureKeyChord(
 
 	const held = new Set<string>()
 	const seen = new Set<string>()
-
-	function mod(code: string) {
-		if (code === "ShiftLeft" || code === "ShiftRight") return "shift"
-		if (code === "ControlLeft" || code === "ControlRight") return "ctrl"
-		if (code === "MetaLeft" || code === "MetaRight") return "meta"
-		if (code === "AltLeft" || code === "AltRight") return "alt"
-		return undefined
-	}
 
 	const stop = ev(window, {
 		blur: () => halt(),
@@ -36,10 +29,10 @@ export function captureKeyChord(
 
 			if (held.size === 0) {
 				const codes = new Set<string>()
-				const mods = new Set<string>()
+				const mods = new Set<NonNullable<ReturnType<typeof modifierKey>>>()
 
 				for (const code of seen) {
-					const m = mod(code)
+					const m = modifierKey(code)
 					if (m) mods.add(m)
 					else codes.add(code)
 				}
@@ -49,7 +42,7 @@ export function captureKeyChord(
 				else if (codes.size === 0)
 					update(["*", ...seen])
 				else if (mods.size > 0)
-					update(["*", ["mod", ...mods as any], ...codes])
+					update(["*", ["mod", ...mods], ...codes])
 				else if (seen.size > 1)
 					update(["*", ...seen])
 				else
@@ -67,4 +60,3 @@ export function captureKeyChord(
 
 	return halt
 }
-

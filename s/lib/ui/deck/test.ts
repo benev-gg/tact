@@ -5,7 +5,15 @@ import {suite, test, expect} from "@e280/science"
 import {Controls} from "./controls/controls.js"
 import {Controller} from "../../input/controller.js"
 import {PlainSource} from "../../input/sources/plain.js"
-import {applyDelta, normalizeDelta} from "./controls/internal/delta.js"
+import {Bindings} from "../../input/types.js"
+import {StandardLanguage} from "../languages/standard/language.js"
+import * as deltas from "./controls/internal/delta.js"
+
+const normalizeDelta = (bindings: Bindings, delta: Bindings) =>
+	deltas.normalizeDelta(bindings, delta, StandardLanguage.isExpression)
+
+const applyDelta = (bindings: Bindings, delta: Bindings | undefined) =>
+	deltas.applyDelta(bindings, delta, StandardLanguage.isExpression)
 
 function setupControls(kv = new Kv()) {
 	const presets = {

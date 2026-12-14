@@ -1,10 +1,13 @@
 
 import {html} from "lit"
 import {lightView} from "@e280/sly"
-import {Controls} from "../../deck/controls/controls.js"
+import {ProfileKey} from "../../deck/types.js"
 
 export const ProfileSelectView = lightView((
-		deck: {controls: Controls},
+		deck: {controls: {profiles: {
+			presets: [ProfileKey, {label: string}][]
+			customs: [ProfileKey, {label: string}][]
+		}}},
 		currentProfileKey: string,
 		onChange: (key: string) => void,
 	) => {

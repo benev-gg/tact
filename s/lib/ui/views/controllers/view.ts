@@ -7,13 +7,12 @@ import styleCss from "./style.css.js"
 import themeCss from "../theme.css.js"
 import personAddSvg from "../../icons/akar/person-add.svg.js"
 
-import {Deck} from "../../deck/types.js"
 import {PlayerView} from "./subviews/player.js"
 import {DropcardView} from "./subviews/dropcard.js"
 import {ControllerView} from "./subviews/controller.js"
-import {Context, droppyNewPlayer} from "../deck/types.js"
+import {Context, ControllersDeck, droppyNewPlayer} from "../deck/types.js"
 
-export const [ControllersView, makeControllersElement] = shadowDuplex((deck: Deck) => {
+export const [ControllersView, makeControllersElement] = shadowDuplex((deck: ControllersDeck) => {
 	useName("controllers")
 	useCss(themeCss, styleCss)
 

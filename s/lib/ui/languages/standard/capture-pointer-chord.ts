@@ -1,7 +1,7 @@
 
 import {disposer, ev} from "@e280/stz"
-import {Expression} from "../../../../input/expression.js"
-import {mouseButton} from "../../../../input/utils/mouse-button.js"
+import {Expression} from "../../../input/expression.js"
+import {mouseButton} from "../../../input/utils/mouse-button.js"
 
 export function capturePointerChord(
 		update: (code: Expression) => void,
@@ -17,7 +17,7 @@ export function capturePointerChord(
 	const isControl = (event: MouseEvent) => {
 		return event.composedPath().some(target =>
 			target instanceof Element &&
-			target.matches("button.record")
+			target.matches("button.record, [data-tact-reset]")
 		)
 	}
 
@@ -52,4 +52,3 @@ export function capturePointerChord(
 
 	return dispose
 }
-

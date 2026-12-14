@@ -1,8 +1,8 @@
 
 import {cycle, disposer, ev, nap} from "@e280/stz"
-import {Expression} from "../../../../input/expression.js"
-import {onPad} from "../../../../input/utils/pad/on-pad.js"
-import {GamepadSource} from "../../../../input/sources/gamepad.js"
+import {Expression} from "../../../input/expression.js"
+import {onPad} from "../../../input/utils/pad/on-pad.js"
+import {GamepadSource} from "../../../input/sources/gamepad.js"
 
 export function captureGamepadChord(
 		update: (code: Expression) => void,
@@ -56,4 +56,3 @@ export function captureGamepadChord(
 
 	return dispose
 }
-

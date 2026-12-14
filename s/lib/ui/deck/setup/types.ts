@@ -1,9 +1,11 @@
 
 import {Kv} from "@e280/kv"
 import {Labels, Presets} from "../types.js"
-import {Bindings} from "../../../input/types.js"
+import {BindingTree} from "../language.js"
+import {Expression} from "../../../input/expression.js"
+import {LanguageOption} from "../utils/language-option.js"
 
-export type SetupParams<B extends Bindings> = {
+export type SetupParams<B extends BindingTree<E>, E = Expression> = LanguageOption<E> & {
 	maxPlayers: number
 	presets: Presets<B>
 	kv?: Kv
@@ -11,4 +13,3 @@ export type SetupParams<B extends Bindings> = {
 	namespace?: string
 	broadcastChannel?: BroadcastChannel
 }
-
