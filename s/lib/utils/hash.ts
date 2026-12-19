@@ -1,6 +1,6 @@
 
+import {blake3} from "@awasm/noble"
 import {dataView, txt} from "@e280/stz"
-import {blake3} from "@awasm/noble/js.js"
 
 const endian = false
 enum EntropyType {String, Number, Bytes}
