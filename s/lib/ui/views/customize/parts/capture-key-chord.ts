@@ -1,5 +1,5 @@
 
-import {ev} from "@e280/stz"
+import {ev, off} from "@e280/stz"
 import {Expression} from "../../../../input/expression.js"
 
 export function captureKeyChord(
@@ -65,6 +65,6 @@ export function captureKeyChord(
 		onDone()
 	}
 
-	return halt
+	return off(halt)
 }
 

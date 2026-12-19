@@ -1,9 +1,14 @@
 
-import {disposer, subby} from "@e280/stz"
+import {scope, subby} from "@e280/stz"
 import {Sample, Source} from "../types.js"
 
 export class PlainSource implements Source {
 	onSample = subby<[sample: Sample]>()
-	dispose = disposer()
+
+	protected readonly disposer = scope()
+
+	;[Symbol.dispose](){
+		this.disposer.dispose()
+	}
 }
 

@@ -68,8 +68,8 @@ export class Controller<B extends Bindings = any> {
 		void this.#sampler.take()
 	}
 
-	dispose() {
-		return this.#sampler.dispose()
+	[Symbol.dispose]() {
+		this.#sampler.dispose()
 	}
 }
 

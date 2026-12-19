@@ -1,5 +1,5 @@
 
-import {disposer, ev} from "@e280/stz"
+import {scope, ev} from "@e280/stz"
 import {Expression} from "../../../../input/expression.js"
 import {mouseButton} from "../../../../input/utils/mouse-button.js"
 
@@ -8,8 +8,8 @@ export function capturePointerChord(
 		onDone: () => void,
 	) {
 
-	const {dispose, schedule} = disposer()
-	schedule(onDone)
+	const disposer = scope()
+	disposer.defer(onDone)
 
 	const held = new Set<string>()
 	const seen = new Set<string>()
@@ -21,8 +21,8 @@ export function capturePointerChord(
 		)
 	}
 
-	schedule(ev(window, {
-		blur: () => dispose(),
+	disposer(ev(window, {
+		blur: () => halt(),
 		auxclick: (event: MouseEvent) => event.preventDefault(),
 
 		mousedown: (event: MouseEvent) => {
@@ -41,7 +41,7 @@ export function capturePointerChord(
 			if (held.size === 0) {
 				if (seen.size === 1) update([...seen][0]!)
 				else if (seen.size > 1) update(["*", ...seen])
-				dispose()
+				halt()
 			}
 		},
 
@@ -50,6 +50,7 @@ export function capturePointerChord(
 		},
 	}))
 
-	return dispose
+	const halt = disposer.moveOff()
+	return halt
 }
 

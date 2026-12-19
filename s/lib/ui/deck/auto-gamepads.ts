@@ -1,4 +1,5 @@
 
+import {scope} from "@e280/stz"
 import {Hub} from "./hub.js"
 import {Controller} from "../../input/controller.js"
 import {onPad} from "../../input/utils/pad/on-pad.js"
@@ -10,21 +11,19 @@ export function autoGamepads(
 	) {
 
 	return onPad(pad => {
-		const source = new GamepadSource(pad)
-
-		const controller = new Controller({
+		using disposer = scope()
+		const source = disposer(new GamepadSource(pad))
+		const controller = disposer(new Controller({
 			source,
 			bindings: hub.bindings,
-		})
+		}))
 
 		hub.plug(controller)
-		const dispose = fn?.(controller, source)
 
-		return () => {
-			controller.dispose()
-			hub.remove(controller)
-			dispose?.()
-		}
+		disposer.defer(() => hub.remove(controller))
+		disposer.defer(fn?.(controller, source) ?? (() => {}))
+
+		return disposer.moveOff()
 	})
 }
 

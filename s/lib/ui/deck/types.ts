@@ -27,12 +27,11 @@ export type Profile<B extends Bindings = any> = {
 export type Labels = Record<string, string>
 export type Presets<B extends Bindings> = Record<ProfileKey, Preset<B>>
 
-export type Deck<B extends Bindings = any> = {
+export type Deck<B extends Bindings = any> = Disposable & {
 	hub: Hub<B>
 	maxPlayers: number
 	controls: Controls<B>
 	labels?: Labels
-	dispose: () => void
 }
 
 export const asDeck = <B extends Bindings>(deck: Deck<B>) => deck

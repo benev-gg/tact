@@ -1,5 +1,5 @@
 
-import {disposer} from "@e280/stz"
+import {scope} from "@e280/stz"
 import {register} from "@e280/sly"
 
 import {setupDeck} from "./deck.js"
@@ -25,9 +25,9 @@ import gameControllerSvg from "../../icons/akar/game-controller.svg.js"
 export type Tact = Awaited<ReturnType<typeof setupTact>>
 
 export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
-	const {dispose, schedule, disposable} = disposer()
+	using use = scope()
 
-	const deck = disposable(await setupDeck(params))
+	const deck = use(await setupDeck(params))
 	const first = firstPreset(deck.controls.presets)
 	const visualizer = new Visualizer()
 
@@ -90,7 +90,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 		register(elements)
 	}
 
-	return {
+	return use.moveInto({
 		deck,
 		gamepads,
 		mouseKeyboard,
@@ -98,7 +98,6 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 		elements,
 		registerElements,
 		encodeAll: deck.hub.encodeAll.bind(deck.hub),
-		dispose,
-	}
+	})
 }
 

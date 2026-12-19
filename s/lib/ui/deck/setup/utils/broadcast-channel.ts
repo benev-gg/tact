@@ -1,17 +1,19 @@
 
+import {scope} from "@e280/stz"
+
 export async function setupBroadcastChannel(
 		namespace: string,
 		broadcastChannel: BroadcastChannel | undefined,
 	) {
 
-	let dispose = () => {}
+	using disposer = scope()
 
 	if (!broadcastChannel) {
 		const bc = new BroadcastChannel(namespace)
+		disposer.defer(() => bc.close())
 		broadcastChannel = bc
-		dispose = () => bc.close()
 	}
 
-	return {broadcastChannel, dispose}
+	return disposer.moveInto({broadcastChannel})
 }
 

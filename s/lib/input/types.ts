@@ -1,4 +1,5 @@
 
+import {On} from "@e280/stz"
 import type {Expression} from "./expression.js"
 
 export type Sample = {
@@ -6,9 +7,8 @@ export type Sample = {
 	value: number
 }
 
-export type Source = {
-	readonly onSample: (fn: (sample: Sample) => void) => () => void
-	readonly dispose: () => void
+export type Source = Disposable & {
+	readonly onSample: On<[sample: Sample]>
 	readonly poll?: () => void
 }
 
