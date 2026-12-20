@@ -25,11 +25,12 @@ import gameControllerSvg from "../../icons/akar/game-controller.svg.js"
 export type Tact = Awaited<ReturnType<typeof setupTact>>
 
 export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
-	using use = scope()
+	using mainScope = scope()
 
-	const deck = use(await setupDeck(params))
+	const deck = mainScope(await setupDeck(params))
 	const first = firstPreset(deck.controls.presets)
 	const visualizer = new Visualizer()
+	const floatingScope = mainScope(scope())
 
 	const elements = {
 		TactDeck: makeDeckElement(deck),
@@ -39,7 +40,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 	}
 
 	function gamepads(defaultProfileKey?: string) {
-		const stop = autoGamepads(deck.hub, (controller, source) => {
+		return floatingScope(autoGamepads(deck.hub, (controller, source) => {
 			const handle = `${source.pad.gamepad.id} ${source.pad.gamepad.index + 1}`
 			deck.controls.attach(controller, {
 				icon: gameControllerSvg,
@@ -49,25 +50,24 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 				defaultProfileKey: defaultProfileKey ?? first.key,
 			})
 			return () => deck.controls.detach(controller)
-		})
-		schedule(stop)
-		return stop
+		}))
 	}
 
 	function mouseKeyboard() {
+		using localScope = scope()
 		const {key, profile} = first
-		const d2 = disposer()
 
-		const pointer = d2.disposable(new PointerSource())
-		const keyboard = d2.disposable(new KeyboardSource())
-		const source = d2.disposable(new Sources(keyboard, pointer))
+		const pointer = localScope(new PointerSource())
+		const keyboard = localScope(new KeyboardSource())
+		const source = localScope(new Sources(keyboard, pointer))
 
-		const controller = d2.disposable(new Controller({
+		const controller = localScope(new Controller({
 			source,
 			bindings: profile.bindings,
 		}))
 
 		deck.hub.plug(controller)
+		localScope.defer(() => deck.hub.remove(controller))
 
 		deck.controls.attach(controller, {
 			icon: devicesSvg,
@@ -76,21 +76,16 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 			tooltip: "",
 			defaultProfileKey: key,
 		})
+		localScope.defer(() => deck.controls.detach(controller))
 
-		d2.schedule(() => {
-			deck.hub.remove(controller)
-			deck.controls.detach(controller)
-		})
-
-		schedule(d2.dispose)
-		return {controller, pointer, keyboard, source, dispose: d2.dispose}
+		return floatingScope(localScope.moveInto({controller, pointer, keyboard, source}))
 	}
 
 	function registerElements() {
 		register(elements)
 	}
 
-	return use.moveInto({
+	return mainScope.moveInto({
 		deck,
 		gamepads,
 		mouseKeyboard,
