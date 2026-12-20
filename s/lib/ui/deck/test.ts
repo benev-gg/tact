@@ -1,6 +1,6 @@
 
 import {Kv} from "@e280/kv"
-import {deepEqual} from "@e280/stz"
+import {deepEqual, scope} from "@e280/stz"
 import {suite, test, expect} from "@e280/science"
 import {Controls} from "./controls/controls.js"
 import {Controller} from "../../input/controller.js"
@@ -90,40 +90,35 @@ export default suite({
 		}),
 
 		"player edits an actively assigned profile": test(async() => {
+			using s = scope()
 			const {controls, presets} = setupControls()
-			const source = new PlainSource()
-			const controller = new Controller({
+			const source = s(new PlainSource())
+			const controller = s(new Controller({
 				source,
 				bindings: presets.keyboard.bindings,
+			}))
+
+			controls.attach(controller, {
+				handle: "keyboard",
+				name: "keyboard",
+				tooltip: "",
+				icon: "",
+				defaultProfileKey: "keyboard",
+			})
+			s.defer(() => controls.detach(controller))
+
+			const key = await controls.profiles.clone("keyboard")
+			await controls.assignments.assign(controller, key)
+			await controls.profiles.update(key, {
+				delta: {jump: "KeyJ"},
 			})
 
-			try {
-				controls.attach(controller, {
-					handle: "keyboard",
-					name: "keyboard",
-					tooltip: "",
-					icon: "",
-					defaultProfileKey: "keyboard",
-				})
+			expect(controller.bindings.jump).is("KeyJ")
 
-				const key = await controls.profiles.clone("keyboard")
-				await controls.assignments.assign(controller, key)
-				await controls.profiles.update(key, {
-					delta: {jump: "KeyJ"},
-				})
+			await controls.profiles.delete(key)
 
-				expect(controller.bindings.jump).is("KeyJ")
-
-				await controls.profiles.delete(key)
-
-				expect(controller.bindings)
-					.deep(presets.keyboard.bindings)
-			}
-			finally {
-				controls.detach(controller)
-				controller.dispose()
-				source.dispose()
-			}
+			expect(controller.bindings)
+				.deep(presets.keyboard.bindings)
 		}),
 
 		"player retains customizations across game updates": test(async() => {

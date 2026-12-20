@@ -30,7 +30,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 	const deck = mainScope(await setupDeck(params))
 	const first = firstPreset(deck.controls.presets)
 	const visualizer = new Visualizer()
-	const floatingScope = mainScope(scope())
+	const dynamicScope = mainScope(scope())
 
 	const elements = {
 		TactDeck: makeDeckElement(deck),
@@ -40,7 +40,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 	}
 
 	function gamepads(defaultProfileKey?: string) {
-		return floatingScope(autoGamepads(deck.hub, (controller, source) => {
+		return dynamicScope(autoGamepads(deck.hub, (controller, source) => {
 			const handle = `${source.pad.gamepad.id} ${source.pad.gamepad.index + 1}`
 			deck.controls.attach(controller, {
 				icon: gameControllerSvg,
@@ -78,7 +78,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 		})
 		localScope.defer(() => deck.controls.detach(controller))
 
-		return floatingScope(localScope.moveInto({controller, pointer, keyboard, source}))
+		return dynamicScope(localScope.moveInto({controller, pointer, keyboard, source}))
 	}
 
 	function registerElements() {

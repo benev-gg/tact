@@ -1,4 +1,5 @@
 
+import {scope} from "@e280/stz"
 import {expect, suite, test} from "@e280/science"
 
 import {asBindings} from "./types.js"
@@ -181,18 +182,19 @@ export default suite({
 		expect(DOWN(2200).holdy.value).is(0)
 		expect(DOWN(2300).holdy.value).is(0)
 		expect(DOWN(2400).holdy.value).is(1)
-		expect(__up(2500).tappy.value).is(0) // FAILS
+		expect(__up(2500).tappy.value).is(0)
 	}),
 
 	"independent controller consumers": test(async() => {
+		using s = scope()
 		const source = new PlainSource()
 		const bindings = asBindings({
 			downs: ["down", "KeyE"],
 			ups: ["up", "KeyE"],
 		})
 
-		const fast = new Controller({source, bindings})
-		const slow = new Controller({source, bindings})
+		const fast = s(new Controller({source, bindings}))
+		const slow = s(new Controller({source, bindings}))
 
 		source.onSample.publish({code: "KeyE", value: 1})
 		expect([...fast.evaluate(1)]).deep([
@@ -208,9 +210,6 @@ export default suite({
 			{id: 0, value: 1},
 			{id: 1, value: 1},
 		])
-
-		fast.dispose()
-		slow.dispose()
 	}),
 })
 
