@@ -8,7 +8,7 @@ export function capturePointerChord(
 		onDone: () => void,
 	) {
 
-	const scope = disposableScope()
+	using scope = disposableScope()
 	scope.defer(onDone)
 
 	const held = new Set<string>()
