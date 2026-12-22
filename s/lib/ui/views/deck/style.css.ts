@@ -54,6 +54,7 @@ export default css`@layer view {
 		text-shadow: var(--text-shadow);
 
 		&[data-tabbed] {
+			opacity: 1;
 			text-decoration: none;
 			color: var(--prime);
 			border-color: var(--prime);
