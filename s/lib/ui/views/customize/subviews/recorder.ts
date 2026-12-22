@@ -1,6 +1,6 @@
 
 import {html} from "lit"
-import {disposer} from "@e280/stz"
+import {disposableScope, Off} from "@e280/stz"
 import {Content, lightView, useSignal, useUnmount} from "@e280/sly"
 
 import keyCapSvg from "../../../icons/akar/key-cap.svg.js"
@@ -19,23 +19,18 @@ export const RecorderView = lightView((
 		content: Content,
 	) => {
 
-	const $recording = useSignal<null | (() => void)>(null)
-
-	const removeRecording = () => $recording(null)
+	const $recording = useSignal<null | Off>(null)
+	const haltRecording = () => $recording()?.()
 
 	const startRecording = () => {
-		const {dispose, schedule} = disposer()
-		schedule(removeRecording)
-		schedule(captureKeyChord(update, dispose))
-		schedule(captureGamepadChord(update, dispose))
-		schedule(capturePointerChord(update, dispose))
-		$recording(dispose)
+		using scope = disposableScope()
+		scope.defer(() => $recording(null))
+		scope(captureKeyChord(update, haltRecording))
+		scope(captureGamepadChord(update, haltRecording))
+		scope(capturePointerChord(update, haltRecording))
+		$recording(scope.moveOff())
 	}
 
-	const haltRecording = () => {
-		$recording()?.()
-		removeRecording()
-	}
 
 	function toggleRecording() {
 		if ($recording()) haltRecording()
