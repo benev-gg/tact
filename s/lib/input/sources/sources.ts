@@ -11,7 +11,7 @@ export class Sources extends PlainSource {
 		this.#array = sources
 
 		for (const source of sources)
-			this.disposer(
+			this.scope(
 				source.onSample(sample => this.onSample.publish(sample))
 			)
 	}

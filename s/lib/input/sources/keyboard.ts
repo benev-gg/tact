@@ -7,8 +7,8 @@ export class KeyboardSource extends PlainSource {
 
 	constructor(target: EventTarget = window) {
 		super()
-		this.disposer(ev(target, this.#targetListeners))
-		this.disposer(ev(window, this.#windowListeners))
+		this.scope(ev(target, this.#targetListeners))
+		this.scope(ev(window, this.#windowListeners))
 	}
 
 	#targetListeners = {

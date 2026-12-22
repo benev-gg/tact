@@ -1,19 +1,19 @@
 
-import {scope} from "@e280/stz"
+import {disposableScope} from "@e280/stz"
 
 export async function setupBroadcastChannel(
 		namespace: string,
 		broadcastChannel: BroadcastChannel | undefined,
 	) {
 
-	using disposer = scope()
+	using scope = disposableScope()
 
 	if (!broadcastChannel) {
 		const bc = new BroadcastChannel(namespace)
-		disposer.defer(() => bc.close())
+		scope.defer(() => bc.close())
 		broadcastChannel = bc
 	}
 
-	return disposer.moveInto({broadcastChannel})
+	return scope.moveInto({broadcastChannel})
 }
 

@@ -1,6 +1,6 @@
 
 import {Kv} from "@e280/kv"
-import {deepEqual, scope} from "@e280/stz"
+import {deepEqual, disposableScope} from "@e280/stz"
 import {suite, test, expect} from "@e280/science"
 import {Controls} from "./controls/controls.js"
 import {Controller} from "../../input/controller.js"
@@ -90,7 +90,7 @@ export default suite({
 		}),
 
 		"player edits an actively assigned profile": test(async() => {
-			using s = scope()
+			using s = disposableScope()
 			const {controls, presets} = setupControls()
 			const source = s(new PlainSource())
 			const controller = s(new Controller({

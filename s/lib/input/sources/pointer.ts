@@ -12,7 +12,7 @@ export class PointerSource extends PlainSource {
 
 	constructor(target: EventTarget = window) {
 		super()
-		this.disposer(ev(target, this.#listeners))
+		this.scope(ev(target, this.#listeners))
 	}
 
 	#listeners = {

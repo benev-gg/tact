@@ -1,6 +1,6 @@
 
-import {scope} from "@e280/stz"
 import {register} from "@e280/sly"
+import {disposableScope} from "@e280/stz"
 
 import {setupDeck} from "./deck.js"
 import {SetupParams} from "./types.js"
@@ -25,12 +25,12 @@ import gameControllerSvg from "../../icons/akar/game-controller.svg.js"
 export type Tact = Awaited<ReturnType<typeof setupTact>>
 
 export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
-	using mainScope = scope()
+	using scope = disposableScope()
 
-	const deck = mainScope(await setupDeck(params))
+	const deck = scope(await setupDeck(params))
 	const first = firstPreset(deck.controls.presets)
 	const visualizer = new Visualizer()
-	const dynamicScope = mainScope(scope())
+	const dynamicScope = scope(disposableScope())
 
 	const elements = {
 		TactDeck: makeDeckElement(deck),
@@ -54,7 +54,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 	}
 
 	function mouseKeyboard() {
-		using localScope = scope()
+		using localScope = disposableScope()
 		const {key, profile} = first
 
 		const pointer = localScope(new PointerSource())
@@ -85,7 +85,7 @@ export async function setupTact<B extends Bindings>(params: SetupParams<B>) {
 		register(elements)
 	}
 
-	return mainScope.moveInto({
+	return scope.moveInto({
 		deck,
 		gamepads,
 		mouseKeyboard,

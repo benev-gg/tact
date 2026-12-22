@@ -1,5 +1,5 @@
 
-import {scope} from "@e280/stz"
+import {disposableScope} from "@e280/stz"
 import {IdbMagazine, idbOpen, Kv} from "@e280/kv"
 
 export async function setupKv(
@@ -7,15 +7,15 @@ export async function setupKv(
 		kv: Kv | undefined,
 	) {
 
-	using disposer = scope()
+	using scope = disposableScope()
 
 	if (!kv) {
 		const idb = await idbOpen(namespace, "kv")
-		disposer.defer(() => idb.db.close())
+		scope.defer(() => idb.db.close())
 		const magazine = new IdbMagazine(idb)
 		kv = new Kv(magazine)
 	}
 
-	return disposer.moveInto({kv})
+	return scope.moveInto({kv})
 }
 

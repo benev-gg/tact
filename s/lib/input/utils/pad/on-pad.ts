@@ -1,11 +1,11 @@
 
-import {ev, scope} from "@e280/stz"
+import {ev, disposableScope} from "@e280/stz"
 import {Pad} from "./pad.js"
 import {evergreen} from "../../utils/evergreen.js"
 
 /** listen for gamepads coming and going */
 export function onPad(fn: (pad: Pad) => () => void) {
-	using disposer = scope()
+	using scope = disposableScope()
 	const known = new Map<number, {pad: Pad, dispose: () => void}>()
 
 	function refresh() {
@@ -34,19 +34,19 @@ export function onPad(fn: (pad: Pad) => () => void) {
 		}
 	}
 
-	disposer.defer(() => {
-		using cleanup = scope()
+	scope.defer(() => {
+		using cleanup = disposableScope()
 		for (const {dispose} of known.values())
 			cleanup.defer(dispose)
 		known.clear()
 	})
 
-	disposer(ev(window, {
+	scope(ev(window, {
 		gamepadconnected: refresh,
 		gamepaddisconnected: refresh,
 	}))
 
 	refresh()
-	return disposer.moveOff()
+	return scope.moveOff()
 }
 

@@ -1,5 +1,5 @@
 
-import {scope} from "@e280/stz"
+import {disposableScope} from "@e280/stz"
 import {expect, suite, test} from "@e280/science"
 
 import {asBindings} from "./types.js"
@@ -186,7 +186,7 @@ export default suite({
 	}),
 
 	"independent controller consumers": test(async() => {
-		using s = scope()
+		using s = disposableScope()
 		const source = new PlainSource()
 		const bindings = asBindings({
 			downs: ["down", "KeyE"],

@@ -1,5 +1,5 @@
 
-import {cycle, ev, nap, scope} from "@e280/stz"
+import {cycle, ev, nap, disposableScope} from "@e280/stz"
 import {Expression} from "../../../../input/expression.js"
 import {onPad} from "../../../../input/utils/pad/on-pad.js"
 import {GamepadSource} from "../../../../input/sources/gamepad.js"
@@ -9,17 +9,17 @@ export function captureGamepadChord(
 		onDone: () => void,
 	) {
 
-	using disposer = scope()
-	disposer.defer(onDone)
+	using scope = disposableScope()
+	scope.defer(onDone)
 
 	const sourceSet = new Set<GamepadSource>()
 	const held = new Set<string>()
 	const seen = new Set<string>()
 
-	disposer(ev(window, {blur: () => halt()}))
+	scope(ev(window, {blur: () => halt()}))
 
-	disposer(onPad(pad => {
-		using padScope = scope()
+	scope(onPad(pad => {
+		using padScope = disposableScope()
 		const source = padScope(new GamepadSource(pad))
 
 		sourceSet.add(source)
@@ -47,13 +47,13 @@ export function captureGamepadChord(
 		return padScope.moveOff()
 	}))
 
-	disposer(cycle(async() => {
+	scope(cycle(async() => {
 		await nap(16.67)
 		for (const source of sourceSet)
 			source.poll()
 	}))
 
-	const halt = disposer.moveOff()
+	const halt = scope.moveOff()
 	return halt
 }
 
